@@ -9,6 +9,7 @@
 body{background:var(--bg);color:var(--ink);font:400 16px/1.45 Outfit,system-ui,sans-serif;padding-top:env(safe-area-inset-top,0);padding-bottom:env(safe-area-inset-bottom,0)}
 h1,h2,h3{margin:0;font-weight:800;letter-spacing:-.02em}h3{font-size:1rem;margin:18px 0 6px}
 small,.mu{color:var(--mu)}small{display:block}
+label{display:block;font-weight:600;font-size:.9rem;margin:10px 0 4px}
 button{font:600 .9rem Outfit,sans-serif;border:1.5px solid var(--ink);background:transparent;color:var(--ink);border-radius:999px;padding:8px 14px;cursor:pointer}
 button.p{background:var(--ac);border-color:var(--ac);color:#04231A}button:disabled{opacity:.4;cursor:default}
 button:focus-visible,input:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
@@ -34,9 +35,9 @@ input{font:inherit;width:100%;padding:11px 14px;border-radius:12px;border:1.5px 
 <label for="ph">Your mobile number</label><input id="ph" inputmode="tel" placeholder="09XXXXXXXXX" autocomplete="tel">
 <p id="err" role="alert"></p><button class="p" id="jb" style="width:100%;padding:12px">Join Tracker</button></div></div>
 <div id="app"><div id="side">
-<small>Hi,</small><h2 id="hi"></h2>
+<small>Hi,</small><h2 id="hi"></h2><button id="pf" style="margin-top:8px">Edit profile</button><div id="pp" style="display:none;margin-top:6px"><label for="pn">Name</label><input id="pn" maxlength="30"><label for="pm">Mobile number</label><input id="pm" inputmode="tel"><label for="pa">About me</label><input id="pa" maxlength="120" placeholder="e.g. school, landmark near home"><p class="mu" style="font-size:.85rem">Changing your number moves your friend links to the new number.</p><button class="p" id="ps">Save</button></div>
 <button id="sh" aria-live="polite"><b id="sht"></b><span id="shs"></span></button>
-<div id="rt"><b id="rtt"></b> <button id="rtx" style="margin-left:8px;padding:4px 10px">Clear route</button></div>
+<div id="rt"><div style="display:flex;gap:14px;align-items:center"><div id="arw" style="width:56px;height:56px;flex:none;transition:transform .3s"><svg viewBox="0 0 24 24" width="56" height="56"><path d="M12 2 20 21 12 17 4 21z" fill="var(--ac)"/></svg></div><div><b id="rtt"></b><small id="arwt"></small><button id="rtx" style="margin-top:6px;padding:4px 10px">Clear route</button></div></div></div>
 <h3>Add a friend</h3><div class="add"><input id="fp" inputmode="tel" placeholder="Friend’s number, 09XXXXXXXXX" aria-label="Friend’s number"><button class="p" id="fa">Send request</button></div>
 <div id="inc"></div><h3>Friends</h3><div id="fl"></div><div id="pend"></div>
 <p class="mu" style="font-size:.85rem;margin-top:24px">Map data © OpenStreetMap contributors. Directions by OSRM.</p>
@@ -74,22 +75,31 @@ function render(){if(!S.me)return;const fr=S.friends,inc=fr.filter(f=>f.status==
  $('shs').textContent=geoErr||(on?'Visible to '+acc.length+' accepted friend'+(acc.length===1?'':'s')+'. Tap to stop.':'No one can see where you are. Tap to share with friends you accepted.');
  $('inc').innerHTML=inc.length?'<h3>Requests</h3>'+inc.map(f=>`<div class="fr"><div><b>${esc(f.name)}</b><small>${esc(f.phone)} wants to see your location</small></div><div class="bt"><button class="p" data-a="accept" data-p="${f.phone}">Accept</button><button data-a="decline" data-p="${f.phone}">Decline</button></div></div>`).join(''):'';
  $('fl').innerHTML=acc.length?acc.map(f=>{if(f.loc)place(f);const d=f.loc&&pos?km(pos,f.loc):null,pl=places[f.phone]&&places[f.phone].name;
-  return `<div class="fr"><div><b>${esc(f.name)}</b><small>${f.loc?esc(pl||'Finding the place…')+(d!=null?' · '+fmt(d)+' away':'')+(f.loc.ts?' · '+ago(f.loc.ts):''):(f.sharing?'Waiting for location…':'Not sharing right now')}</small></div><div class="bt"><button class="p" data-a="go" data-p="${f.phone}" ${f.loc&&pos?'':'disabled'}>Directions</button><button data-a="see" data-p="${f.phone}" ${f.loc?'':'disabled'}>Map</button><button data-a="remove" data-p="${f.phone}">End connection</button></div></div>`}).join(''):'<p class="mu">No friends yet. Add a friend’s number above. They must join Tracker and accept your request.</p>';
+  return `<div class="fr"><div><b>${esc(f.name)}</b>${f.about?'<small>'+esc(f.about)+'</small>':''}<small>${f.loc?esc(pl||'Finding the place…')+(d!=null?' · '+fmt(d)+' away':'')+(f.loc.ts?' · '+ago(f.loc.ts):''):(f.sharing?'Waiting for location…':'Not sharing right now')}</small></div><div class="bt"><button class="p" data-a="go" data-p="${f.phone}" ${f.loc&&pos?'':'disabled'}>Directions</button><button data-a="see" data-p="${f.phone}" ${f.loc?'':'disabled'}>Map</button><button data-a="remove" data-p="${f.phone}">End connection</button></div></div>`}).join(''):'<p class="mu">No friends yet. Add a friend’s number above. They must join Tracker and accept your request.</p>';
  $('pend').innerHTML=out.length?'<h3>Waiting for reply</h3>'+out.map(f=>`<div class="fr"><div><b>${esc(f.name)}</b></div><button data-a="remove" data-p="${f.phone}">Cancel</button></div>`).join(''):'';
  const ids=new Set(acc.filter(f=>f.loc).map(f=>f.phone));
  for(const p in mk)if(!ids.has(p)){map.removeLayer(mk[p]);delete mk[p]}
  acc.forEach(f=>{if(!f.loc)return;const ll=[f.loc.lat,f.loc.lng];if(mk[f.phone])mk[f.phone].setLatLng(ll);else mk[f.phone]=L.marker(ll,{icon:L.divIcon({className:'',iconSize:[34,34],iconAnchor:[17,34],html:`<div class="pin" style="background:hsl(${hue(f.phone)} 65% 42%)"><b>${esc(f.name[0].toUpperCase())}</b></div>`})}).addTo(map).bindTooltip(f.name)});
- if(routeFor){const f=acc.find(x=>x.phone===routeFor);if(!f||!f.loc)clearRoute();else if(Date.now()-lastRoute>20000)route(routeFor,false)}}
+ if(routeFor){const f=acc.find(x=>x.phone===routeFor);if(!f||!f.loc)clearRoute();else if(Date.now()-lastRoute>20000)route(routeFor,false);arrow()}}
 async function route(p,fit=true){const f=S.friends.find(x=>x.phone===p);if(!f||!f.loc||!pos)return;lastRoute=Date.now();routeFor=p;
  try{const r=await fetch(`https://router.project-osrm.org/route/v1/driving/${pos.lng},${pos.lat};${f.loc.lng},${f.loc.lat}?overview=full&geometries=geojson`),d=await r.json(),rt=d.routes&&d.routes[0];if(!rt)throw 0;
   if(routeL)map.removeLayer(routeL);routeL=L.geoJSON(rt.geometry,{style:{color:'#2B6BFF',weight:6,opacity:.85}}).addTo(map);if(fit)map.fitBounds(routeL.getBounds(),{padding:[40,40]});
   $('rt').style.display='block';$('rtt').textContent='To '+f.name+': '+fmt(rt.distance/1000)+' · '+Math.max(1,Math.round(rt.duration/60))+' min by car'}catch(e){toast('Couldn’t get directions. Try again.');routeFor=null}}
 function clearRoute(){routeFor=null;if(routeL)map.removeLayer(routeL);routeL=null;$('rt').style.display='none'}
+let heading=null,cOn=false;
+function bearing(a,b){const r=x=>x*Math.PI/180,y=Math.sin(r(b.lng-a.lng))*Math.cos(r(b.lat)),x=Math.cos(r(a.lat))*Math.sin(r(b.lat))-Math.sin(r(a.lat))*Math.cos(r(b.lat))*Math.cos(r(b.lng-a.lng));return(Math.atan2(y,x)*180/Math.PI+360)%360}
+function arrow(){if(!routeFor||!pos)return;const f=S.friends.find(x=>x.phone===routeFor);if(!f||!f.loc)return;
+ $('arw').style.transform='rotate('+(bearing(pos,f.loc)-(heading||0))+'deg)';$('arwt').textContent=heading==null?'Arrow points to your friend (north is up)':'Turn until the arrow points straight up'}
+function startCompass(){if(cOn)return;cOn=true;const on=e=>{let h=e.webkitCompassHeading;if(h==null&&e.absolute&&e.alpha!=null)h=360-e.alpha;if(h!=null){heading=h;arrow()}},
+ go=()=>{addEventListener('deviceorientationabsolute',on,true);addEventListener('deviceorientation',on,true)};
+ if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission)DeviceOrientationEvent.requestPermission().then(r=>r==='granted'&&go()).catch(()=>{});else go()}
+$('pf').onclick=()=>{const o=$('pp').style.display==='none';$('pp').style.display=o?'block':'none';if(o){$('pn').value=S.me.name;$('pm').value=S.me.phone;$('pa').value=S.me.about||''}};
+$('ps').onclick=()=>{send({t:'profile',name:$('pn').value,about:$('pa').value});const ph=$('pm').value.trim();if(ph&&ph!==S.me.phone)send({t:'phone',phone:ph});$('pp').style.display='none';toast('Profile saved')};
 $('rtx').onclick=clearRoute;
 $('sh').onclick=()=>{if(!S.me)return;if(!S.me.sharing&&!pos&&!geoErr)toast('Waiting for your location…');send({t:'share',on:!S.me.sharing})};
 $('fa').onclick=()=>{const v=$('fp').value.trim();if(!v)return toast('Enter your friend’s number');send({t:'request',phone:v});$('fp').value='';toast('Request sent')};
 $('side').addEventListener('click',e=>{const a=e.target.dataset.a,p=e.target.dataset.p;if(!a)return;
- if(a==='go')route(p);else if(a==='see'){const f=S.friends.find(x=>x.phone===p);if(f&&f.loc)map.setView([f.loc.lat,f.loc.lng],16)}
+ if(a==='go'){startCompass();route(p)}else if(a==='see'){const f=S.friends.find(x=>x.phone===p);if(f&&f.loc)map.setView([f.loc.lat,f.loc.lng],16)}
  else{if(a==='remove'&&routeFor===p)clearRoute();send({t:a,phone:p})}});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 setInterval(render,30000);
