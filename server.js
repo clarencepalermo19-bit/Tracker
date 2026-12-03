@@ -19,6 +19,7 @@ const srv=http.createServer((req,res)=>{
    if(U[p]){res.writeHead(409);return res.end(JSON.stringify({error:'That number is already registered on another device.'}))}
    const token=crypto.randomBytes(24).toString('hex');U[p]={name:n,token,sharing:false,loc:null,links:{}};T[token]=p;save();res.writeHead(200);res.end(JSON.stringify({token}))}
    catch(e){res.writeHead(400);res.end('{}')}});return}
+ if(req.method==='GET'&&req.url.startsWith('/api/check')){const t=new URL(req.url,'http://x').searchParams.get('token');res.writeHead(T[t]?200:401,{'Content-Type':'application/json'});return res.end('{}')}
  let f=req.url.split('?')[0];if(f==='/')f='/index.html';const fp=path.join(PUB,path.normalize(f));
  if(!fp.startsWith(PUB)){res.writeHead(403);return res.end()}
  fs.readFile(fp,(e,d)=>{if(e){res.writeHead(404);return res.end('Not found')}res.writeHead(200,{'Content-Type':mime[path.extname(fp)]||'application/octet-stream'});res.end(d)})});

@@ -65,12 +65,13 @@ $('jb').onclick=async()=>{$('err').textContent='';try{const r=await fetch('/api/
  if(!r.ok){$('err').textContent=d.error||'Could not join. Try again.';return}tok=d.token;try{localStorage.setItem('trk-token',tok)}catch(e){}start()}catch(e){$('err').textContent='Cannot reach the server. Check your internet.'}};
 function start(){$('join').style.display='none';$('app').style.display='grid';const c0=lp();if(c0){$('hi').textContent=c0.name;$('av').innerHTML=avHtml(c0.pic,c0.name,c0.phone,52)}
  if(!map){map=L.map('map').setView([12.88,121.77],5);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);geo()}connect()}
+function recover(){const pr=lp(),bail=()=>{try{localStorage.removeItem('trk-token')}catch(e){}location.reload()};if(!pr||!pr.phone)return bail();
+ fetch('/api/register',{method:'POST',body:JSON.stringify({name:pr.name,phone:pr.phone})}).then(r=>r.json()).then(d=>{if(!d.token)throw 0;tok=d.token;try{localStorage.setItem('trk-token',tok)}catch(e){}restore=pr;connect();toast('Your account was restored. Please re-add your friends.')}).catch(bail)}
 function connect(){ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/?token='+tok);
  ws.onopen=()=>retry=1000;
  ws.onmessage=e=>{const d=JSON.parse(e.data);if(d.t==='err')return toast(d.msg);if(d.t!=='state')return;S=d;if(restore){send({t:'profile',name:restore.name,about:restore.about||'',pic:restore.pic||''});restore=null}else sp({name:S.me.name,phone:S.me.phone,about:S.me.about,pic:S.me.pic});if(S.me.sharing&&!wasOn){lastSend=0;sendLoc()}wasOn=S.me.sharing;render()};
- ws.onclose=ev=>{if(ev.code===4001){const pr=lp(),bail=()=>{try{localStorage.removeItem('trk-token')}catch(e){}location.reload()};
-  if(!pr||!pr.phone)return bail();
-  fetch('/api/register',{method:'POST',body:JSON.stringify({name:pr.name,phone:pr.phone})}).then(r=>r.json()).then(d=>{if(!d.token)throw 0;tok=d.token;try{localStorage.setItem('trk-token',tok)}catch(e){}restore=pr;connect();toast('Server restarted. Your account and photo were restored. Please re-add your friends.')}).catch(bail);return}$('sht').textContent='Reconnecting…';setTimeout(connect,retry=Math.min(retry*2,10000))}}
+ ws.onclose=ev=>{if(ev.code===4001)return recover();$('sht').textContent='Reconnecting…';const again=()=>setTimeout(connect,retry=Math.min(retry*2,10000));
+  fetch('/api/check?token='+tok).then(r=>r.status===401?recover():again()).catch(again)}}
 function geo(){if(!navigator.geolocation){geoErr='This browser can’t share location.';return}
  navigator.geolocation.watchPosition(p=>{geoErr='';pos={lat:p.coords.latitude,lng:p.coords.longitude};
   if(!meM){meM=L.marker([pos.lat,pos.lng],{icon:meIcon(),zIndexOffset:1000}).addTo(map);map.setView([pos.lat,pos.lng],15)}else meM.setLatLng([pos.lat,pos.lng]);
