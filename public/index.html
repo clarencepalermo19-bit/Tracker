@@ -1,0 +1,97 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Tracker</title>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#10212B"><link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F3F7F5;--pn:#fff;--ink:#10212B;--mu:#5A6E78;--ln:#D9E3DF;--ac:#00A870;--bad:#D6334F}
+@media(prefers-color-scheme:dark){:root{--bg:#0B1A22;--pn:#12262F;--ink:#E8F2EE;--mu:#98B0B8;--ln:#23404C;--ac:#2FD39A;--bad:#FF7B93;color-scheme:dark}}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.45 Outfit,system-ui,sans-serif;padding-top:env(safe-area-inset-top,0);padding-bottom:env(safe-area-inset-bottom,0)}
+h1,h2,h3{margin:0;font-weight:800;letter-spacing:-.02em}h3{font-size:1rem;margin:18px 0 6px}
+small,.mu{color:var(--mu)}small{display:block}
+button{font:600 .9rem Outfit,sans-serif;border:1.5px solid var(--ink);background:transparent;color:var(--ink);border-radius:999px;padding:8px 14px;cursor:pointer}
+button.p{background:var(--ac);border-color:var(--ac);color:#04231A}button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+input{font:inherit;width:100%;padding:11px 14px;border-radius:12px;border:1.5px solid var(--ln);background:var(--bg);color:var(--ink)}
+#join{height:100%;display:grid;place-items:center;padding:20px}
+#join .c{background:var(--pn);border:1px solid var(--ln);border-radius:24px;padding:28px;max-width:420px;width:100%}
+#join h1{font-size:2.6rem;margin-bottom:6px}#join label{display:block;font-weight:600;margin:14px 0 4px}
+#err{color:var(--bad);min-height:1.4em;margin:10px 0 0}
+#app{height:100%;display:none;grid-template-columns:380px 1fr}
+#side{overflow:auto;padding:16px;background:var(--pn);border-right:1px solid var(--ln)}#map{height:100%;min-height:260px}
+#sh{width:100%;text-align:left;border-radius:18px;padding:16px;margin:12px 0;border:2px solid var(--ln);background:var(--bg)}
+#sh.on{background:var(--ac);border-color:var(--ac);color:#04231A}#sh b{display:block;font-size:1.15rem}#sh span{font-weight:400;font-size:.9rem}
+.fr{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--ln)}.fr>div:first-child{min-width:0}
+.bt{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.add{display:flex;gap:8px}.add input{flex:1}
+#rt{display:none;margin:12px 0;padding:12px 14px;border-radius:14px;background:var(--bg);border:1.5px solid var(--ac)}
+.pin{display:grid;place-items:center;width:34px;height:34px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:3px solid #fff;box-shadow:0 2px 6px #0006}.pin b{transform:rotate(45deg);color:#fff;font-weight:800}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;opacity:0;transition:.25s;pointer-events:none;z-index:2000}#toast.s{opacity:1}
+@media(max-width:780px){#app{grid-template-columns:1fr;grid-template-rows:40% 1fr}#map{order:-1}#side{border-right:0;border-top:1px solid var(--ln)}}
+</style></head><body>
+<div id="join"><div class="c"><h1>Tracker</h1><p class="mu">See where your friends are and get directions to them. You only appear to people you accept, and only while sharing is on.</p>
+<label for="nm">Your name</label><input id="nm" maxlength="30" autocomplete="name">
+<label for="ph">Your mobile number</label><input id="ph" inputmode="tel" placeholder="09XXXXXXXXX" autocomplete="tel">
+<p id="err" role="alert"></p><button class="p" id="jb" style="width:100%;padding:12px">Join Tracker</button></div></div>
+<div id="app"><div id="side">
+<small>Hi,</small><h2 id="hi"></h2>
+<button id="sh" aria-live="polite"><b id="sht"></b><span id="shs"></span></button>
+<div id="rt"><b id="rtt"></b> <button id="rtx" style="margin-left:8px;padding:4px 10px">Clear route</button></div>
+<h3>Add a friend</h3><div class="add"><input id="fp" inputmode="tel" placeholder="Friend’s number, 09XXXXXXXXX" aria-label="Friend’s number"><button class="p" id="fa">Send request</button></div>
+<div id="inc"></div><h3>Friends</h3><div id="fl"></div><div id="pend"></div>
+<p class="mu" style="font-size:.85rem;margin-top:24px">Map data © OpenStreetMap contributors. Directions by OSRM.</p>
+</div><div id="map"></div></div><div id="toast" role="status"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script>
+const $=i=>document.getElementById(i);
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let tok=null;try{tok=localStorage.getItem('trk-token')}catch(e){}
+let ws,S={me:null,friends:[]},pos=null,map,meM,mk={},places={},lastSend=0,geoErr='',retry=1000,wasOn=false,routeL=null,routeFor=null,lastRoute=0;
+function toast(m){const t=$('toast');t.textContent=m;t.className='s';clearTimeout(toast.t);toast.t=setTimeout(()=>t.className='',2600)}
+const send=o=>ws&&ws.readyState===1&&ws.send(JSON.stringify(o));
+$('jb').onclick=async()=>{$('err').textContent='';try{const r=await fetch('/api/register',{method:'POST',body:JSON.stringify({name:$('nm').value,phone:$('ph').value})}),d=await r.json();
+ if(!r.ok){$('err').textContent=d.error||'Could not join. Try again.';return}tok=d.token;try{localStorage.setItem('trk-token',tok)}catch(e){}start()}catch(e){$('err').textContent='Cannot reach the server. Check your internet.'}};
+function start(){$('join').style.display='none';$('app').style.display='grid';
+ if(!map){map=L.map('map').setView([12.88,121.77],5);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);geo()}connect()}
+function connect(){ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/?token='+tok);
+ ws.onopen=()=>retry=1000;
+ ws.onmessage=e=>{const d=JSON.parse(e.data);if(d.t==='err')return toast(d.msg);if(d.t!=='state')return;S=d;if(S.me.sharing&&!wasOn){lastSend=0;sendLoc()}wasOn=S.me.sharing;render()};
+ ws.onclose=ev=>{if(ev.code===4001){try{localStorage.removeItem('trk-token')}catch(e){}location.reload();return}setTimeout(connect,retry=Math.min(retry*2,15000))}}
+function geo(){if(!navigator.geolocation){geoErr='This browser can’t share location.';return}
+ navigator.geolocation.watchPosition(p=>{geoErr='';pos={lat:p.coords.latitude,lng:p.coords.longitude};
+  if(!meM){meM=L.circleMarker([pos.lat,pos.lng],{radius:8,color:'#fff',weight:3,fillColor:'#2B6BFF',fillOpacity:1}).addTo(map);map.setView([pos.lat,pos.lng],15)}else meM.setLatLng([pos.lat,pos.lng]);
+  sendLoc();render()},er=>{geoErr=er.code===1?'Location is blocked. Allow it in your browser settings to use Tracker.':'Can’t find your location right now.';render()},{enableHighAccuracy:true,maximumAge:5000})}
+function sendLoc(){if(S.me&&S.me.sharing&&pos&&Date.now()-lastSend>4000){send({t:'loc',lat:pos.lat,lng:pos.lng});lastSend=Date.now()}}
+const km=(a,b)=>{const r=x=>x*Math.PI/180,h=Math.sin(r(b.lat-a.lat)/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(r(b.lng-a.lng)/2)**2;return 12742*Math.asin(Math.sqrt(h))};
+const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'updated just now':m<60?'last updated '+m+' min ago':'last updated '+Math.round(m/60)+' h ago'};
+const fmt=k=>k<1?Math.round(k*1000)+' m':k.toFixed(1)+' km';
+function hue(s){let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))%360;return h}
+async function place(f){const c=places[f.phone];if(c&&(Date.now()-c.t<30000||km(c,f.loc)<.15))return;places[f.phone]={lat:f.loc.lat,lng:f.loc.lng,t:Date.now(),name:c&&c.name};
+ try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=16&lat=${f.loc.lat}&lon=${f.loc.lng}`),d=await r.json(),a=d.address||{};
+  const n=[a.suburb||a.village||a.neighbourhood||a.quarter,a.city||a.town||a.municipality||a.county,a.state].filter(Boolean).join(', ');places[f.phone].name=n||d.display_name;render()}catch(e){}}
+function render(){if(!S.me)return;const fr=S.friends,inc=fr.filter(f=>f.status==='incoming'),acc=fr.filter(f=>f.status==='accepted'),out=fr.filter(f=>f.status==='outgoing'),on=S.me.sharing;
+ $('hi').textContent=S.me.name;$('sh').className=on?'on':'';$('sht').textContent=on?'You’re sharing your location':'Location sharing is off';
+ $('shs').textContent=geoErr||(on?'Visible to '+acc.length+' accepted friend'+(acc.length===1?'':'s')+'. Tap to stop.':'No one can see where you are. Tap to share with friends you accepted.');
+ $('inc').innerHTML=inc.length?'<h3>Requests</h3>'+inc.map(f=>`<div class="fr"><div><b>${esc(f.name)}</b><small>${esc(f.phone)} wants to see your location</small></div><div class="bt"><button class="p" data-a="accept" data-p="${f.phone}">Accept</button><button data-a="decline" data-p="${f.phone}">Decline</button></div></div>`).join(''):'';
+ $('fl').innerHTML=acc.length?acc.map(f=>{if(f.loc)place(f);const d=f.loc&&pos?km(pos,f.loc):null,pl=places[f.phone]&&places[f.phone].name;
+  return `<div class="fr"><div><b>${esc(f.name)}</b><small>${f.loc?esc(pl||'Finding the place…')+(d!=null?' · '+fmt(d)+' away':'')+(f.loc.ts?' · '+ago(f.loc.ts):''):(f.sharing?'Waiting for location…':'Not sharing right now')}</small></div><div class="bt"><button class="p" data-a="go" data-p="${f.phone}" ${f.loc&&pos?'':'disabled'}>Directions</button><button data-a="see" data-p="${f.phone}" ${f.loc?'':'disabled'}>Map</button><button data-a="remove" data-p="${f.phone}">End connection</button></div></div>`}).join(''):'<p class="mu">No friends yet. Add a friend’s number above. They must join Tracker and accept your request.</p>';
+ $('pend').innerHTML=out.length?'<h3>Waiting for reply</h3>'+out.map(f=>`<div class="fr"><div><b>${esc(f.name)}</b></div><button data-a="remove" data-p="${f.phone}">Cancel</button></div>`).join(''):'';
+ const ids=new Set(acc.filter(f=>f.loc).map(f=>f.phone));
+ for(const p in mk)if(!ids.has(p)){map.removeLayer(mk[p]);delete mk[p]}
+ acc.forEach(f=>{if(!f.loc)return;const ll=[f.loc.lat,f.loc.lng];if(mk[f.phone])mk[f.phone].setLatLng(ll);else mk[f.phone]=L.marker(ll,{icon:L.divIcon({className:'',iconSize:[34,34],iconAnchor:[17,34],html:`<div class="pin" style="background:hsl(${hue(f.phone)} 65% 42%)"><b>${esc(f.name[0].toUpperCase())}</b></div>`})}).addTo(map).bindTooltip(f.name)});
+ if(routeFor){const f=acc.find(x=>x.phone===routeFor);if(!f||!f.loc)clearRoute();else if(Date.now()-lastRoute>20000)route(routeFor,false)}}
+async function route(p,fit=true){const f=S.friends.find(x=>x.phone===p);if(!f||!f.loc||!pos)return;lastRoute=Date.now();routeFor=p;
+ try{const r=await fetch(`https://router.project-osrm.org/route/v1/driving/${pos.lng},${pos.lat};${f.loc.lng},${f.loc.lat}?overview=full&geometries=geojson`),d=await r.json(),rt=d.routes&&d.routes[0];if(!rt)throw 0;
+  if(routeL)map.removeLayer(routeL);routeL=L.geoJSON(rt.geometry,{style:{color:'#2B6BFF',weight:6,opacity:.85}}).addTo(map);if(fit)map.fitBounds(routeL.getBounds(),{padding:[40,40]});
+  $('rt').style.display='block';$('rtt').textContent='To '+f.name+': '+fmt(rt.distance/1000)+' · '+Math.max(1,Math.round(rt.duration/60))+' min by car'}catch(e){toast('Couldn’t get directions. Try again.');routeFor=null}}
+function clearRoute(){routeFor=null;if(routeL)map.removeLayer(routeL);routeL=null;$('rt').style.display='none'}
+$('rtx').onclick=clearRoute;
+$('sh').onclick=()=>{if(!S.me)return;if(!S.me.sharing&&!pos&&!geoErr)toast('Waiting for your location…');send({t:'share',on:!S.me.sharing})};
+$('fa').onclick=()=>{const v=$('fp').value.trim();if(!v)return toast('Enter your friend’s number');send({t:'request',phone:v});$('fp').value='';toast('Request sent')};
+$('side').addEventListener('click',e=>{const a=e.target.dataset.a,p=e.target.dataset.p;if(!a)return;
+ if(a==='go')route(p);else if(a==='see'){const f=S.friends.find(x=>x.phone===p);if(f&&f.loc)map.setView([f.loc.lat,f.loc.lng],16)}
+ else{if(a==='remove'&&routeFor===p)clearRoute();send({t:a,phone:p})}});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+setInterval(render,30000);
+if(tok)start();
+</script></body></html>
