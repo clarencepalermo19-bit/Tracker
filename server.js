@@ -1,9 +1,12 @@
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');
 const {WebSocketServer}=require('ws');
 const DB=path.join(__dirname,'data.json'),PUB=path.join(__dirname,'public');
-let U={};try{U=JSON.parse(fs.readFileSync(DB))}catch(e){}
-const save=()=>fs.writeFile(DB,JSON.stringify(U,(k,v)=>k==='loc'?undefined:v),()=>{});
-const T={},socks={};for(const p in U)T[U[p].token]=p;
+let U={};const T={},socks={};
+const pool=process.env.DATABASE_URL?new (require('pg').Pool)({connectionString:process.env.DATABASE_URL,ssl:{rejectUnauthorized:false},max:3}):null;
+if(pool)pool.on('error',e=>console.error('db',e.message));else{try{U=JSON.parse(fs.readFileSync(DB))}catch(e){}}
+const strip=()=>JSON.stringify(U,(k,v)=>k==='loc'?undefined:v);let st=null;
+const flush=()=>pool.query('insert into kv(id,data) values(1,$1) on conflict (id) do update set data=excluded.data',[strip()]);
+const save=()=>{if(!pool)return fs.writeFile(DB,strip(),()=>{});clearTimeout(st);st=setTimeout(()=>flush().catch(e=>console.error('save failed',e.message)),1500)};
 const norm=p=>{let d=String(p).replace(/\D/g,'');if(d.startsWith('63'))d='0'+d.slice(2);else if(d.length===10&&d[0]==='9')d='0'+d;return /^09\d{9}$/.test(d)?d:null};
 function view(p){const me=U[p],f=[];for(const q in me.links){const o=U[q];if(!o)continue;const e={phone:q,name:o.name,status:me.links[q]};if(e.status==='accepted'){e.about=o.about||'';e.pic=o.pic||'';e.sharing=o.sharing;if(o.sharing&&o.loc)e.loc=o.loc}f.push(e)}return{t:'state',me:{phone:p,name:me.name,about:me.about||'',pic:me.pic||'',sharing:me.sharing},friends:f}}
 const push=p=>(socks[p]||[]).forEach(w=>w.readyState===1&&w.send(JSON.stringify(view(p))));
@@ -36,4 +39,7 @@ wss.on('connection',(ws,req)=>{let p=T[new URL(req.url,'http://x').searchParams.
   else if(d.t==='loc'&&me.sharing&&Math.abs(d.lat)<=90&&Math.abs(d.lng)<=180)me.loc={lat:+d.lat,lng:+d.lng,ts:Date.now()};
   else return;
   if(d.t!=='loc')save();pushWith(p)})});
-srv.listen(process.env.PORT||3000,()=>console.log('Tracker running on port '+(process.env.PORT||3000)));
+async function init(){if(pool){await pool.query('create table if not exists kv(id int primary key,data jsonb not null)');const r=await pool.query('select data from kv where id=1');if(r.rows[0])U=r.rows[0].data;console.log('Database connected. Users:',Object.keys(U).length)}
+ for(const p in U)T[U[p].token]=p;srv.listen(process.env.PORT||3000,()=>console.log('Tracker running on port '+(process.env.PORT||3000)))}
+process.on('SIGTERM',()=>{if(pool){clearTimeout(st);flush().catch(()=>{}).finally(()=>process.exit(0))}else process.exit(0)});
+init().catch(e=>{console.error('Startup failed:',e.message);process.exit(1)});

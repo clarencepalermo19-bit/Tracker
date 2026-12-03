@@ -12,6 +12,7 @@ small,.mu{color:var(--mu)}small{display:block}
 label{display:block;font-weight:600;font-size:.9rem;margin:10px 0 4px}
 .av{display:inline-grid;place-items:center;border-radius:50%;overflow:hidden;color:#fff;font-weight:800;flex:none}.av img{width:100%;height:100%;object-fit:cover}
 .me{width:44px;height:44px;border-radius:50%;border:4px solid #2B6BFF;background:#fff;box-shadow:0 0 0 3px #fff,0 2px 8px #0006;overflow:hidden}.me img{width:100%;height:100%;object-fit:cover}.me:empty{width:20px;height:20px;margin:12px;border-width:3px;border-color:#fff;background:#2B6BFF}
+.tabs{display:flex;gap:6px;margin:14px 0;border-bottom:1px solid var(--ln)}.tabs button{border:0;border-radius:0;padding:10px 18px;opacity:.65}.tabs button[aria-pressed="true"]{opacity:1;border-bottom:3px solid var(--ac)}.rowc{display:flex;gap:8px;justify-content:center;margin-top:10px}
 button{font:600 .9rem Outfit,sans-serif;border:1.5px solid var(--ink);background:transparent;color:var(--ink);border-radius:999px;padding:8px 14px;cursor:pointer}
 button.p{background:var(--ac);border-color:var(--ac);color:#04231A}button:disabled{opacity:.4;cursor:default}
 button:focus-visible,input:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
@@ -37,12 +38,15 @@ input{font:inherit;width:100%;padding:11px 14px;border-radius:12px;border:1.5px 
 <label for="ph">Your mobile number</label><input id="ph" inputmode="tel" placeholder="09XXXXXXXXX" autocomplete="tel">
 <p id="err" role="alert"></p><button class="p" id="jb" style="width:100%;padding:12px">Join Tracker</button></div></div>
 <div id="app"><div id="side">
-<div style="display:flex;gap:12px;align-items:center"><div id="av"></div><div><small>Hi,</small><h2 id="hi"></h2></div></div><button id="pf" style="margin-top:8px">Edit profile</button><div id="pp" style="display:none;margin-top:6px"><label for="pi">Profile photo</label><input id="pi" type="file" accept="image/*"><button id="pr" style="margin-top:6px;padding:4px 10px">Remove photo</button><label for="pn">Name</label><input id="pn" maxlength="30"><label for="pm">Mobile number</label><input id="pm" inputmode="tel"><label for="pa">About me</label><input id="pa" maxlength="120" placeholder="e.g. school, landmark near home"><p class="mu" style="font-size:.85rem">Changing your number moves your friend links to the new number.</p><button class="p" id="ps">Save</button></div>
-<button id="sh" aria-live="polite"><b id="sht"></b><span id="shs"></span></button>
+<div style="display:flex;gap:12px;align-items:center"><div id="av"></div><div><small>Hi,</small><h2 id="hi"></h2></div></div><div class="tabs" id="tb"><button data-t="f" aria-pressed="true">Friends</button><button data-t="p" aria-pressed="false">Profile</button></div>
+<div id="tp" style="display:none"><div style="text-align:center;margin:10px 0"><div id="avb"></div><div class="rowc"><button id="pc">Change photo</button><button id="pr">Remove</button></div><input id="pi" type="file" accept="image/*" hidden></div>
+<label for="pn">Name</label><input id="pn" maxlength="30"><label for="pm">Mobile number</label><input id="pm" inputmode="tel"><label for="pa">About me</label><input id="pa" maxlength="120" placeholder="e.g. school, landmark near home"><p class="mu" style="font-size:.85rem">Changing your number moves your friend links to the new number.</p><button class="p" id="ps" style="width:100%;padding:12px">Save profile</button></div>
+<div id="tf">
+<button id="sh" aria-live="polite"><b id="sht">Connecting…</b><span id="shs">The free server may need up to a minute to wake up. Please wait.</span></button>
 <div id="rt"><div style="display:flex;gap:14px;align-items:center"><div id="arw" style="width:56px;height:56px;flex:none;transition:transform .3s"><svg viewBox="0 0 24 24" width="56" height="56"><path d="M12 2 20 21 12 17 4 21z" fill="var(--ac)"/></svg></div><div><b id="rtt"></b><small id="arwt"></small><button id="rtx" style="margin-top:6px;padding:4px 10px">Clear route</button></div></div></div>
 <h3>Add a friend</h3><div class="add"><input id="fp" inputmode="tel" placeholder="Friend’s number, 09XXXXXXXXX" aria-label="Friend’s number"><button class="p" id="fa">Send request</button></div>
 <div id="inc"></div><h3>Friends</h3><div id="fl"></div><div id="pend"></div>
-<p class="mu" style="font-size:.85rem;margin-top:24px">Map data © OpenStreetMap contributors. Directions by OSRM.</p>
+</div><p class="mu" style="font-size:.85rem;margin-top:24px">Map data © OpenStreetMap contributors. Directions by OSRM.</p>
 </div><div id="map"></div></div><div id="toast" role="status"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script>
@@ -59,14 +63,14 @@ const meIcon=()=>{const p=S.me&&S.me.pic;return L.divIcon({className:'',iconSize
 const pinIcon=f=>L.divIcon({className:'',iconSize:[40,40],iconAnchor:[20,40],html:'<div class="pin" style="width:40px;height:40px;overflow:hidden;background:hsl('+hue(f.phone)+' 65% 42%)">'+(f.pic?'<img alt="" src="'+esc(f.pic)+'" style="width:100%;height:100%;object-fit:cover;transform:rotate(45deg) scale(1.3)">':'<b>'+esc(f.name[0].toUpperCase())+'</b>')+'</div>'});
 $('jb').onclick=async()=>{$('err').textContent='';try{const r=await fetch('/api/register',{method:'POST',body:JSON.stringify({name:$('nm').value,phone:$('ph').value})}),d=await r.json();
  if(!r.ok){$('err').textContent=d.error||'Could not join. Try again.';return}tok=d.token;try{localStorage.setItem('trk-token',tok)}catch(e){}start()}catch(e){$('err').textContent='Cannot reach the server. Check your internet.'}};
-function start(){$('join').style.display='none';$('app').style.display='grid';
+function start(){$('join').style.display='none';$('app').style.display='grid';const c0=lp();if(c0){$('hi').textContent=c0.name;$('av').innerHTML=avHtml(c0.pic,c0.name,c0.phone,52)}
  if(!map){map=L.map('map').setView([12.88,121.77],5);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);geo()}connect()}
 function connect(){ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/?token='+tok);
  ws.onopen=()=>retry=1000;
  ws.onmessage=e=>{const d=JSON.parse(e.data);if(d.t==='err')return toast(d.msg);if(d.t!=='state')return;S=d;if(restore){send({t:'profile',name:restore.name,about:restore.about||'',pic:restore.pic||''});restore=null}else sp({name:S.me.name,phone:S.me.phone,about:S.me.about,pic:S.me.pic});if(S.me.sharing&&!wasOn){lastSend=0;sendLoc()}wasOn=S.me.sharing;render()};
  ws.onclose=ev=>{if(ev.code===4001){const pr=lp(),bail=()=>{try{localStorage.removeItem('trk-token')}catch(e){}location.reload()};
   if(!pr||!pr.phone)return bail();
-  fetch('/api/register',{method:'POST',body:JSON.stringify({name:pr.name,phone:pr.phone})}).then(r=>r.json()).then(d=>{if(!d.token)throw 0;tok=d.token;try{localStorage.setItem('trk-token',tok)}catch(e){}restore=pr;connect();toast('Server restarted. Your account and photo were restored. Please re-add your friends.')}).catch(bail);return}setTimeout(connect,retry=Math.min(retry*2,15000))}}
+  fetch('/api/register',{method:'POST',body:JSON.stringify({name:pr.name,phone:pr.phone})}).then(r=>r.json()).then(d=>{if(!d.token)throw 0;tok=d.token;try{localStorage.setItem('trk-token',tok)}catch(e){}restore=pr;connect();toast('Server restarted. Your account and photo were restored. Please re-add your friends.')}).catch(bail);return}$('sht').textContent='Reconnecting…';setTimeout(connect,retry=Math.min(retry*2,10000))}}
 function geo(){if(!navigator.geolocation){geoErr='This browser can’t share location.';return}
  navigator.geolocation.watchPosition(p=>{geoErr='';pos={lat:p.coords.latitude,lng:p.coords.longitude};
   if(!meM){meM=L.marker([pos.lat,pos.lng],{icon:meIcon(),zIndexOffset:1000}).addTo(map);map.setView([pos.lat,pos.lng],15)}else meM.setLatLng([pos.lat,pos.lng]);
@@ -80,7 +84,7 @@ async function place(f){const c=places[f.phone];if(c&&(Date.now()-c.t<30000||km(
  try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=16&lat=${f.loc.lat}&lon=${f.loc.lng}`),d=await r.json(),a=d.address||{};
   const n=[a.suburb||a.village||a.neighbourhood||a.quarter,a.city||a.town||a.municipality||a.county,a.state].filter(Boolean).join(', ');places[f.phone].name=n||d.display_name;render()}catch(e){}}
 function render(){if(!S.me)return;const fr=S.friends,inc=fr.filter(f=>f.status==='incoming'),acc=fr.filter(f=>f.status==='accepted'),out=fr.filter(f=>f.status==='outgoing'),on=S.me.sharing;
- $('hi').textContent=S.me.name;$('av').innerHTML=avHtml(S.me.pic,S.me.name,S.me.phone,52);if(meM&&meM._pc!==(S.me.pic||'')){meM.setIcon(meIcon());meM._pc=S.me.pic||''}$('sh').className=on?'on':'';$('sht').textContent=on?'You’re sharing your location':'Location sharing is off';
+ $('hi').textContent=S.me.name;$('av').innerHTML=avHtml(S.me.pic,S.me.name,S.me.phone,52);if(newPic===null)$('avb').innerHTML=avHtml(S.me.pic,S.me.name,S.me.phone,96);if(meM&&meM._pc!==(S.me.pic||'')){meM.setIcon(meIcon());meM._pc=S.me.pic||''}$('sh').className=on?'on':'';$('sht').textContent=on?'You’re sharing your location':'Location sharing is off';
  $('shs').textContent=geoErr||(on?'Visible to '+acc.length+' accepted friend'+(acc.length===1?'':'s')+'. Tap to stop.':'No one can see where you are. Tap to share with friends you accepted.');
  $('inc').innerHTML=inc.length?'<h3>Requests</h3>'+inc.map(f=>`<div class="fr"><div><b>${esc(f.name)}</b><small>${esc(f.phone)} wants to see your location</small></div><div class="bt"><button class="p" data-a="accept" data-p="${f.phone}">Accept</button><button data-a="decline" data-p="${f.phone}">Decline</button></div></div>`).join(''):'';
  $('fl').innerHTML=acc.length?acc.map(f=>{if(f.loc)place(f);const d=f.loc&&pos?km(pos,f.loc):null,pl=places[f.phone]&&places[f.phone].name;
@@ -89,12 +93,16 @@ function render(){if(!S.me)return;const fr=S.friends,inc=fr.filter(f=>f.status==
  const ids=new Set(acc.filter(f=>f.loc).map(f=>f.phone));
  for(const p in mk)if(!ids.has(p)){map.removeLayer(mk[p]);delete mk[p]}
  acc.forEach(f=>{if(!f.loc)return;const ll=[f.loc.lat,f.loc.lng],ic=f.pic||'';if(mk[f.phone]){mk[f.phone].setLatLng(ll);if(mk[f.phone]._pc!==ic){mk[f.phone].setIcon(pinIcon(f));mk[f.phone]._pc=ic}}else{mk[f.phone]=L.marker(ll,{icon:pinIcon(f)}).addTo(map).bindTooltip(f.name);mk[f.phone]._pc=ic}});
- if(routeFor){const f=acc.find(x=>x.phone===routeFor);if(!f||!f.loc)clearRoute();else if(Date.now()-lastRoute>20000)route(routeFor,false);arrow()}}
+ checkNear(acc);if(routeFor){const f=acc.find(x=>x.phone===routeFor);if(!f||!f.loc)clearRoute();else if(Date.now()-lastRoute>20000)route(routeFor,false);arrow()}}
 async function route(p,fit=true){const f=S.friends.find(x=>x.phone===p);if(!f||!f.loc||!pos)return;lastRoute=Date.now();routeFor=p;
  try{const r=await fetch(`https://router.project-osrm.org/route/v1/driving/${pos.lng},${pos.lat};${f.loc.lng},${f.loc.lat}?overview=full&geometries=geojson`),d=await r.json(),rt=d.routes&&d.routes[0];if(!rt)throw 0;
   if(routeL)map.removeLayer(routeL);routeL=L.geoJSON(rt.geometry,{style:{color:'#2B6BFF',weight:6,opacity:.85}}).addTo(map);if(fit)map.fitBounds(routeL.getBounds(),{padding:[40,40]});
   $('rt').style.display='block';$('rtt').textContent='To '+f.name+': '+fmt(rt.distance/1000)+' · '+Math.max(1,Math.round(rt.duration/60))+' min by car'}catch(e){toast('Couldn’t get directions. Try again.');routeFor=null}}
 function clearRoute(){routeFor=null;if(routeL)map.removeLayer(routeL);routeL=null;$('rt').style.display='none'}
+const near={};
+function askNotif(){try{if('Notification' in window&&Notification.permission==='default')Notification.requestPermission()}catch(e){}}
+function checkNear(acc){if(!pos)return;acc.forEach(f=>{if(!f.loc)return;const d=km(pos,f.loc)*1000;
+ if(d<150&&!near[f.phone]){near[f.phone]=1;const m=f.name+' is near you (about '+Math.round(d)+' m away).';toast(m);try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}try{if('Notification' in window&&Notification.permission==='granted')new Notification('Tracker',{body:m})}catch(e){}}else if(d>500)near[f.phone]=0})}
 let heading=null,cOn=false;
 function bearing(a,b){const r=x=>x*Math.PI/180,y=Math.sin(r(b.lng-a.lng))*Math.cos(r(b.lat)),x=Math.cos(r(a.lat))*Math.sin(r(b.lat))-Math.sin(r(a.lat))*Math.cos(r(b.lat))*Math.cos(r(b.lng-a.lng));return(Math.atan2(y,x)*180/Math.PI+360)%360}
 function arrow(){if(!routeFor||!pos)return;const f=S.friends.find(x=>x.phone===routeFor);if(!f||!f.loc)return;
@@ -102,16 +110,18 @@ function arrow(){if(!routeFor||!pos)return;const f=S.friends.find(x=>x.phone===r
 function startCompass(){if(cOn)return;cOn=true;const on=e=>{let h=e.webkitCompassHeading;if(h==null&&e.absolute&&e.alpha!=null)h=360-e.alpha;if(h!=null){heading=h;arrow()}},
  go=()=>{addEventListener('deviceorientationabsolute',on,true);addEventListener('deviceorientation',on,true)};
  if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission)DeviceOrientationEvent.requestPermission().then(r=>r==='granted'&&go()).catch(()=>{});else go()}
-$('pf').onclick=()=>{const o=$('pp').style.display==='none';$('pp').style.display=o?'block':'none';if(o){$('pn').value=S.me.name;$('pm').value=S.me.phone;$('pa').value=S.me.about||''}};
+function fillP(){$('pn').value=S.me?S.me.name:'';$('pm').value=S.me?S.me.phone:'';$('pa').value=(S.me&&S.me.about)||''}
+function tab(t){$('tf').style.display=t==='f'?'':'none';$('tp').style.display=t==='p'?'':'none';[...$('tb').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));if(t==='p'){newPic=null;fillP();if(S.me)$('avb').innerHTML=avHtml(S.me.pic,S.me.name,S.me.phone,96)}}
+$('tb').onclick=e=>{const t=e.target.dataset.t;if(t)tab(t)};$('pc').onclick=()=>$('pi').click();
 function shrink(file,cb){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=96;const m=Math.min(im.width,im.height);c.getContext('2d').drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,96,96);cb(c.toDataURL('image/jpeg',.7))};im.onerror=()=>toast('Could not read that photo');im.src=r.result};r.readAsDataURL(file)}
-$('pi').onchange=e=>{const f=e.target.files[0];if(f)shrink(f,d=>{newPic=d;$('av').innerHTML=avHtml(d,S.me.name,S.me.phone,52)})};
-$('pr').onclick=()=>{newPic='';$('av').innerHTML=avHtml('',S.me.name,S.me.phone,52)};
-$('ps').onclick=()=>{send({t:'profile',name:$('pn').value,about:$('pa').value,pic:newPic===null?undefined:newPic});newPic=null;const ph=$('pm').value.trim();if(ph&&ph!==S.me.phone)send({t:'phone',phone:ph});$('pp').style.display='none';toast('Profile saved')};
+$('pi').onchange=e=>{const f=e.target.files[0];if(f)shrink(f,d=>{newPic=d;$('avb').innerHTML=avHtml(d,S.me.name,S.me.phone,96)})};
+$('pr').onclick=()=>{newPic='';$('avb').innerHTML=avHtml('',S.me.name,S.me.phone,96)};
+$('ps').onclick=()=>{send({t:'profile',name:$('pn').value,about:$('pa').value,pic:newPic===null?undefined:newPic});newPic=null;const ph=$('pm').value.trim();if(ph&&ph!==S.me.phone)send({t:'phone',phone:ph});tab('f');toast('Profile saved')};
 $('rtx').onclick=clearRoute;
-$('sh').onclick=()=>{if(!S.me)return;if(!S.me.sharing&&!pos&&!geoErr)toast('Waiting for your location…');send({t:'share',on:!S.me.sharing})};
+$('sh').onclick=()=>{askNotif();if(!S.me)return;if(!S.me.sharing&&!pos&&!geoErr)toast('Waiting for your location…');send({t:'share',on:!S.me.sharing})};
 $('fa').onclick=()=>{const v=$('fp').value.trim();if(!v)return toast('Enter your friend’s number');send({t:'request',phone:v});$('fp').value='';toast('Request sent')};
 $('side').addEventListener('click',e=>{const a=e.target.dataset.a,p=e.target.dataset.p;if(!a)return;
- if(a==='go'){startCompass();route(p)}else if(a==='see'){const f=S.friends.find(x=>x.phone===p);if(f&&f.loc)map.setView([f.loc.lat,f.loc.lng],16)}
+ if(a==='go'){startCompass();askNotif();route(p)}else if(a==='see'){const f=S.friends.find(x=>x.phone===p);if(f&&f.loc)map.setView([f.loc.lat,f.loc.lng],16)}
  else{if(a==='remove'&&routeFor===p)clearRoute();send({t:a,phone:p})}});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 setInterval(render,30000);
