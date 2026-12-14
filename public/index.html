@@ -1,53 +1,173 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Tracker</title>
-<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#10212B"><link rel="icon" href="icon.svg">
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0B3C5D"><link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#F3F7F5;--pn:#fff;--ink:#10212B;--mu:#5A6E78;--ln:#D9E3DF;--ac:#00A870;--bad:#D6334F}
-@media(prefers-color-scheme:dark){:root{--bg:#0B1A22;--pn:#12262F;--ink:#E8F2EE;--mu:#98B0B8;--ln:#23404C;--ac:#2FD39A;--bad:#FF7B93;color-scheme:dark}}
-*{box-sizing:border-box}html,body{height:100%;margin:0}
-body{background:var(--bg);color:var(--ink);font:400 16px/1.45 Outfit,system-ui,sans-serif;padding-top:env(safe-area-inset-top,0);padding-bottom:env(safe-area-inset-bottom,0)}
-h1,h2,h3{margin:0;font-weight:800;letter-spacing:-.02em}h3{font-size:1rem;margin:18px 0 6px}
-small,.mu{color:var(--mu)}small{display:block}
-label{display:block;font-weight:600;font-size:.9rem;margin:10px 0 4px}
+:root{--bg:#F2F8FA;--pn:#fff;--ink:#0B3C5D;--mu:#4F6B7F;--ln:#D5E6EC;--pin:#FF9F1C;--pi:#3A2300;--live:#19C6B4;--li:#04302B;--bad:#C4262E;--sf:#E6F2F5}
+:root[data-theme="dark"]{--bg:#071C2B;--pn:#0D2A3F;--ink:#E6F3F8;--mu:#8FB0C2;--ln:#1B3F57;--pin:#FFB347;--pi:#3A2300;--live:#4FD6C2;--bad:#FF8A8F;--sf:#123650;color-scheme:dark}
+*{box-sizing:border-box}html,body{height:100%;margin:0}[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;padding-top:env(safe-area-inset-top,0);padding-bottom:env(safe-area-inset-bottom,0)}
+h1,h2,.lg{margin:0;font-family:"Bricolage Grotesque","Plus Jakarta Sans",sans-serif;font-weight:800;letter-spacing:-.02em;line-height:1.05}h3{font-size:1rem;margin:20px 0 6px}
+small,.mu{color:var(--mu)}small{display:block}.fine{font-size:.82rem;color:var(--mu)}
+label{display:block;font-weight:600;font-size:.88rem;margin:12px 0 4px}
+button{font:600 .88rem "Plus Jakarta Sans",sans-serif;border:1.5px solid var(--ink);background:transparent;color:var(--ink);border-radius:10px;padding:8px 13px;cursor:pointer}
+button:hover:not(:disabled){background:var(--sf)}button.p{background:var(--pin);border-color:var(--pin);color:var(--pi)}button.p:hover:not(:disabled){filter:brightness(1.08)}button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--live);outline-offset:2px}
+input,select{font:inherit;width:100%;padding:11px 13px;border-radius:10px;border:1.5px solid var(--ln);background:var(--bg);color:var(--ink)}
 .av{display:inline-grid;place-items:center;border-radius:50%;overflow:hidden;color:#fff;font-weight:800;flex:none}.av img{width:100%;height:100%;object-fit:cover}
 .me{width:44px;height:44px;border-radius:50%;border:4px solid #2B6BFF;background:#fff;box-shadow:0 0 0 3px #fff,0 2px 8px #0006;overflow:hidden}.me img{width:100%;height:100%;object-fit:cover}.me:empty{width:20px;height:20px;margin:12px;border-width:3px;border-color:#fff;background:#2B6BFF}
-.tabs{display:flex;gap:6px;margin:14px 0;border-bottom:1px solid var(--ln)}.tabs button{border:0;border-radius:0;padding:10px 18px;opacity:.65}.tabs button[aria-pressed="true"]{opacity:1;border-bottom:3px solid var(--ac)}.rowc{display:flex;gap:8px;justify-content:center;margin-top:10px}
-button{font:600 .9rem Outfit,sans-serif;border:1.5px solid var(--ink);background:transparent;color:var(--ink);border-radius:999px;padding:8px 14px;cursor:pointer}
-button.p{background:var(--ac);border-color:var(--ac);color:#04231A}button:disabled{opacity:.4;cursor:default}
-button:focus-visible,input:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
-input{font:inherit;width:100%;padding:11px 14px;border-radius:12px;border:1.5px solid var(--ln);background:var(--bg);color:var(--ink)}
-#join{height:100%;display:grid;place-items:center;padding:20px}
-#join .c{background:var(--pn);border:1px solid var(--ln);border-radius:24px;padding:28px;max-width:420px;width:100%}
-#join h1{font-size:2.6rem;margin-bottom:6px}#join label{display:block;font-weight:600;margin:14px 0 4px}
-#err{color:var(--bad);min-height:1.4em;margin:10px 0 0}
-#app{height:100%;display:none;grid-template-columns:380px 1fr}
-#side{overflow:auto;padding:16px;background:var(--pn);border-right:1px solid var(--ln)}#map{height:100%;min-height:260px}
-#sh{width:100%;text-align:left;border-radius:18px;padding:16px;margin:12px 0;border:2px solid var(--ln);background:var(--bg)}
-#sh.on{background:var(--ac);border-color:var(--ac);color:#04231A}#sh b{display:block;font-size:1.15rem}#sh span{font-weight:400;font-size:.9rem}
-.fr{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--ln)}.fr>div:first-child{min-width:0}
-.bt{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
-.add{display:flex;gap:8px}.add input{flex:1}
-#rt{display:none;margin:12px 0;padding:12px 14px;border-radius:14px;background:var(--bg);border:1.5px solid var(--ac)}
 .pin{display:grid;place-items:center;width:34px;height:34px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:3px solid #fff;box-shadow:0 2px 6px #0006}.pin b{transform:rotate(45deg);color:#fff;font-weight:800}
-#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;opacity:0;transition:.25s;pointer-events:none;z-index:2000}#toast.s{opacity:1}
-@media(max-width:780px){#app{grid-template-columns:1fr;grid-template-rows:40% 1fr}#map{order:-1}#side{border-right:0;border-top:1px solid var(--ln)}}
-</style></head><body>
-<div id="join"><div class="c"><h1>Tracker</h1><p class="mu">See where your friends are and get directions to them. You only appear to people you accept, and only while sharing is on.</p>
-<label for="nm">Your name</label><input id="nm" maxlength="30" autocomplete="name">
+#join{min-height:100%;display:grid;place-items:center;padding:24px;position:relative;overflow:hidden;background:repeating-radial-gradient(circle at 76% 12%,transparent 0 46px,color-mix(in srgb,var(--ink) 8%,transparent) 47px 48px),radial-gradient(circle at 76% 12%,color-mix(in srgb,var(--pin) 14%,transparent),transparent 45%),var(--bg)}
+.hp{position:absolute;left:76%;top:12%;width:44px;height:44px;margin:-44px 0 0 -22px}.hp svg{position:relative;display:block}
+.hp i{position:absolute;left:50%;bottom:-6px;width:70px;height:70px;margin-left:-35px;border:2px solid var(--pin);border-radius:50%;animation:pulse 2.6s ease-out infinite;transform:scale(.3);opacity:0}.hp i+i{animation-delay:1.3s}
+@keyframes pulse{0%{transform:scale(.3);opacity:.8}100%{transform:scale(2.8);opacity:0}}
+.jw{position:relative;display:grid;grid-template-columns:1.1fr 420px;gap:56px;align-items:center;max-width:1040px;width:100%}
+.jc h1{font-size:clamp(2.4rem,5.5vw,4rem);margin:14px 0}.jc p{font-size:1.1rem;color:var(--mu);max-width:46ch}.lg{font-size:1.5rem}.lg:before{content:"";display:inline-block;width:12px;height:12px;background:var(--pin);border-radius:50% 50% 50% 0;transform:rotate(-45deg);margin-right:9px}
+.ft{list-style:none;padding:0;margin:26px 0 0;display:grid;gap:12px;max-width:46ch}.ft li{padding-left:16px;border-left:3px solid var(--live);color:var(--mu)}.ft b{color:var(--ink)}
+#join .c{background:var(--pn);border:1px solid var(--ln);border-radius:20px;padding:28px;box-shadow:0 18px 50px -20px #0F2A4366}#join h2{font-size:1.5rem}
+#err{color:var(--bad);min-height:1.4em;margin:10px 0 0;font-weight:600}.lnk{border:0;padding:6px 0;margin-top:10px;color:var(--mu);text-decoration:underline;font-weight:400;background:none}
+#app{height:100%;display:none;grid-template-columns:400px 1fr}
+#side{overflow:auto;padding:16px 18px;background:var(--pn);border-right:1px solid var(--ln)}#mapw{position:relative;height:100%;min-height:260px}#map{height:100%}
+.hd{display:flex;gap:12px;align-items:center}.hd h2{font-size:1.4rem}.cs{margin-left:auto;width:10px;height:10px;border-radius:50%;background:var(--mu)}.cs.on{background:var(--live);box-shadow:0 0 0 4px color-mix(in srgb,var(--live) 25%,transparent)}
+.tabs{display:flex;gap:4px;margin:14px 0;border-bottom:1px solid var(--ln)}.tabs button{border:0;border-radius:0;padding:10px 16px;opacity:.6;font-size:.92rem}.tabs button[aria-pressed="true"]{opacity:1;border-bottom:3px solid var(--pin)}.rowc{display:flex;gap:8px;justify-content:center;margin-top:10px}
+#sh{width:100%;text-align:left;border-radius:14px;padding:16px;margin:4px 0 10px;border:1.5px solid var(--ln);background:var(--sf)}#sh.on{background:var(--live);border-color:var(--live);color:var(--li)}#sh b{display:block;font-size:1.1rem}#sh span{font-weight:400;font-size:.88rem}
+.qa{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.qa .sos{background:var(--bad);border-color:var(--bad);color:#fff}
+.sosb{margin-top:10px;padding:12px;border-radius:12px;border:2px solid var(--bad);background:color-mix(in srgb,var(--bad) 10%,transparent)}.sosb .bt{justify-content:flex-start;margin-top:8px}
+.fr{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--ln)}.fr>div:first-child{min-width:0}.bt{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.add{display:flex;gap:8px}.add input{flex:1}
+#rt{display:none;margin:12px 0;padding:12px 14px;border-radius:12px;background:var(--sf);border:1.5px solid var(--live)}
+#mc{position:absolute;right:12px;top:12px;z-index:500;display:grid;gap:8px}#mc button{background:var(--pn);box-shadow:0 2px 8px #0003;border-color:var(--ln)}
+.code{font:800 2rem "Bricolage Grotesque",sans-serif;letter-spacing:.08em;text-align:center;padding:14px;border-radius:12px;background:var(--sf);margin:14px 0}
+#cd{position:fixed;inset:0;z-index:3000;background:#0008;display:grid;place-items:center;padding:20px}.mb{background:var(--pn);border-radius:20px;padding:26px;max-width:420px;width:100%}
+.dng{border-color:var(--bad);color:var(--bad)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;opacity:0;transition:.25s;pointer-events:none;z-index:4000;max-width:90vw;text-align:center}#toast.s{opacity:1}
+@media(max-width:860px){.jw{grid-template-columns:1fr;gap:28px}.hp{left:76%;top:12%}#app{grid-template-columns:1fr;grid-template-rows:42% 1fr}#mapw{order:-1}#side{border-right:0;border-top:1px solid var(--ln)}}
+@media(prefers-reduced-motion:reduce){.hp i{animation:none}*{transition:none!important}}
+
+/* ---- v3: livelier, still clean ---- */
+:root{--a2:#1CA7C4;--a3:#FF9F1C;--gt1:#0B5C8A;--gt2:#0E8C85}
+:root[data-theme="dark"]{--gt1:#7FE0D0;--gt2:#FFB347}
+button{transition:transform .12s,background .2s,filter .2s}button:active:not(:disabled){transform:scale(.97)}
+button.p{background:linear-gradient(135deg,#FFB84D,var(--pin));border-color:transparent}
+#join{background:radial-gradient(circle at 8% 92%,color-mix(in srgb,var(--live) 28%,transparent),transparent 42%),radial-gradient(circle at 92% 8%,color-mix(in srgb,var(--a3) 26%,transparent),transparent 40%),repeating-radial-gradient(circle at 76% 12%,transparent 0 46px,color-mix(in srgb,var(--ink) 8%,transparent) 47px 48px),radial-gradient(circle at 76% 12%,color-mix(in srgb,var(--pin) 16%,transparent),transparent 45%),var(--bg)}
+.gt{background:linear-gradient(90deg,var(--gt1),var(--gt2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.ft li:nth-child(1){border-color:var(--pin)}.ft li:nth-child(2){border-color:var(--a2)}.ft li:nth-child(3){border-color:var(--live)}
+#join .c{border:0;box-shadow:0 24px 60px -24px color-mix(in srgb,var(--a2) 55%,transparent)}
+#side{padding-top:0}
+.hd{margin:0 -18px 16px;padding:calc(18px + env(safe-area-inset-top,0px)) 18px 20px;border-radius:0 0 24px 24px;color:#fff;background:linear-gradient(135deg,#0B3C5D,#1CA7C4 65%,#7FE0D0)}
+.hd small{color:#ffffffd0}.hd h2{font-size:1.5rem}#av .av{box-shadow:0 0 0 3px #fff}.hd .cs{background:#ffffff80}.hd .cs.on{background:#7CFFE9;box-shadow:0 0 0 4px #7CFFE955}
+.tabs{border:0;background:var(--sf);padding:4px;border-radius:12px;gap:2px}.tabs button{flex:1;border-radius:9px;padding:8px 6px}.tabs button[aria-pressed="true"]{background:var(--pn);border:0;box-shadow:0 1px 4px #0F2A4326;opacity:1}
+#sh{border:0;background:var(--sf);padding:16px 18px}#sh.on{color:#fff;background:linear-gradient(135deg,#0B3C5D,#13829A);box-shadow:0 10px 24px -12px #13829A}
+.qa button{border:0;padding:10px 6px}.qa button[data-k=omw]{background:color-mix(in srgb,var(--a2) 16%,var(--pn))}.qa button[data-k=safe]{background:color-mix(in srgb,var(--live) 24%,var(--pn))}
+.fr{background:var(--sf);border:0;border-radius:14px;padding:12px;margin-bottom:8px}#al .fr{align-items:flex-start}
+#rt{border:0;background:linear-gradient(135deg,color-mix(in srgb,var(--live) 22%,var(--pn)),color-mix(in srgb,var(--a2) 18%,var(--pn)))}
+#mc button{border:0;border-radius:999px;padding:8px 14px}
+h3{font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;color:var(--mu);margin:22px 0 8px}
+.vs{font-style:italic;color:var(--ink)!important;font-size:1.05rem!important;margin-bottom:0}.vs b{font-style:normal;color:var(--gt1);font-size:.85em;white-space:nowrap}
+.gt{white-space:nowrap}button.p:hover:not(:disabled){background:linear-gradient(135deg,#FFC266,var(--pin))}
+#dres{margin-top:12px}
+
+/* ---- v4: Instagram-style bottom navigation ---- */
+#side{display:flex;flex-direction:column;overflow:hidden;padding:0}
+.hd{margin:0;flex:none;padding-bottom:18px}
+#sc{flex:1;overflow:auto;padding:12px 18px 18px;-webkit-overflow-scrolling:touch}
+#sc>div>h3:first-child{margin-top:8px}
+#tb{flex:none;display:flex;background:var(--pn);border-top:1px solid var(--ln);padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px))}
+#tb button{flex:1;position:relative;border:0;border-radius:12px;background:transparent;color:var(--mu);display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 2px 4px;font-size:.68rem;font-weight:600}
+#tb button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#tb button[aria-pressed="true"]{color:var(--ink)}#tb button[aria-pressed="true"] svg{stroke-width:2.3}
+#tb button[aria-pressed="true"]::before{content:"";position:absolute;top:-7px;left:28%;right:28%;height:3px;border-radius:2px;background:var(--pin)}
+#tb .navav{width:24px;height:24px;display:grid;place-items:center}#tb .navav .av{width:24px!important;height:24px!important;font-size:.7rem}
+#tb[data-p] button[data-t=p] .navav .av{box-shadow:0 0 0 2px var(--ink)}
+#tb button[aria-pressed="true"] .navav .av{box-shadow:0 0 0 2px var(--ink)}
+.nb{position:absolute;top:2px;left:calc(50% + 4px);min-width:16px;height:16px;border-radius:8px;background:var(--bad);color:#fff;font-style:normal;font-size:.65rem;line-height:16px;text-align:center;padding:0 4px}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:6px 14px 6px 6px;border:0;border-radius:999px;background:var(--sf);margin:0 8px 8px 0;text-align:left}.chip small{font-size:.7rem;line-height:1.1}.chip b{font-weight:600;font-size:.85rem}
+@media(max-width:860px){.hd{padding:calc(10px + env(safe-area-inset-top,0px)) 16px 12px}.hd h2{font-size:1.15rem}#av .av{width:40px!important;height:40px!important}}
+#rt{padding:8px 12px;margin:0 0 10px}#rtl b{font-size:.8rem!important;line-height:1.25}#arw{width:34px!important;height:34px!important}#arw svg{width:100%;height:100%}#rt #arwt{font-size:.72rem}#rt button{padding:3px 9px;font-size:.78rem}
+@media(max-width:860px){#app{grid-template-rows:36% 1fr}}
+
+/* ---- full-screen map: only the bottom icons stay ---- */
+#app.full{grid-template-columns:1fr!important;grid-template-rows:1fr auto!important}#app.full #mapw{order:-1}
+#app.full #side{border:0;box-shadow:0 -4px 16px #0F2A4326;z-index:700}#app.full .hd,#app.full #sc{display:none}
+#app.full #tb{max-width:560px;width:100%;margin:0 auto;border-top:0}
+#fs{display:none;position:absolute;left:12px;bottom:12px;z-index:550;max-width:min(360px,calc(100% - 24px))}
+#app.full #fs{display:block}#fs:empty{display:none!important}
+#fs div{background:var(--pn);border-radius:10px;padding:6px 10px;margin-top:6px;font-size:.8rem;font-weight:600;box-shadow:0 2px 8px #0003;display:flex;align-items:center;gap:8px}
+#fs i{width:14px;height:5px;border-radius:3px;flex:none}#fs .fsos{border:2px solid var(--bad)}
+
+/* ---- v5: dashboard ---- */
+.hero{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px;border-radius:18px;background:var(--sf);margin-bottom:12px}
+.hero h2{font-size:1.35rem}.hero p{margin:2px 0 0;font-size:.88rem;color:var(--mu)}.hero small{font-weight:600}
+.rg{position:relative;width:56px;height:56px;flex:none}.rg b{position:absolute;inset:0;display:grid;place-items:center;font-size:.78rem}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.st{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:12px 14px;border-radius:16px;border:0;background:var(--pn);box-shadow:0 1px 0 var(--ln),0 6px 16px -10px #0B3C5D55;text-align:left}
+.st b{font:800 1.6rem "Bricolage Grotesque",sans-serif;line-height:1.1}.st span{font-size:.82rem;font-weight:600}.st small{font-size:.72rem;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.qg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.q{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 2px 10px;border:0;border-radius:16px;background:var(--sf);font-size:.72rem}
+.q svg{width:26px;height:26px;stroke:var(--ink);fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.q1{background:color-mix(in srgb,var(--a2) 18%,var(--pn))}.q2{background:color-mix(in srgb,var(--live) 26%,var(--pn))}.q3{background:var(--bad);color:#fff}.q3 svg{stroke:#fff}.q4{background:color-mix(in srgb,var(--a3) 24%,var(--pn))}
+.ra{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--ln)}.ra:last-child{border:0}.ra i{width:9px;height:9px;border-radius:50%;margin-top:6px;flex:none}.ra b{font-size:.88rem;display:block}.ra small{font-size:.72rem}
+.ck{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;background:var(--sf);border-radius:14px;padding:11px 12px;margin-bottom:8px}
+.ck i{width:22px;height:22px;border-radius:50%;border:2px solid var(--mu);display:grid;place-items:center;font-style:normal;font-size:.75rem;flex:none}.ck.ok i{background:var(--live);border-color:var(--live);color:var(--li)}.ck.ok{opacity:.6}
+details{background:var(--sf);border-radius:12px;padding:10px 12px;margin-bottom:8px}summary{cursor:pointer;font-weight:600;font-size:.9rem}details p{font-size:.84rem;color:var(--mu);margin:8px 0 0}details b{color:var(--ink)}
+.pane-in{animation:pin .25s ease}@keyframes pin{from{opacity:0;transform:translateY(6px)}}
+@media(prefers-reduced-motion:reduce){.pane-in{animation:none}}
+#inv{background:var(--sf);border-radius:16px;padding:14px}
+</style>
+</head><body>
+<div id="join"><div class="hp" aria-hidden="true"><i></i><i></i><svg viewBox="0 0 24 24" width="44" height="44"><path d="M12 2c-4 0-7 3-7 7 0 5.2 7 13 7 13s7-7.8 7-13c0-4-3-7-7-7zm0 9.5a2.5 2.5 0 110-5 2.5 2.5 0 010 5z" fill="var(--pin)"/></svg></div>
+<div class="jw"><div class="jc"><div class="lg">Tracker</div><h1>A little one shall become <span class="gt">a thousand.</span></h1><p class="vs">“And a small one a strong nation: I the LORD will hasten it in his time.” <b>Isaiah 60:22</b></p><p>Tracker lets you share your live location with the people you trust. You decide who sees you, and you can stop any time.</p>
+<ul class="ft"><li><b>You choose who sees you.</b> No one appears until they accept your request.</li><li><b>Directions and a live arrow</b> lead you straight to your friend.</li><li><b>SOS and “I’m safe” alerts</b> reach everyone you trust in one tap.</li></ul></div>
+<div class="c"><h2 id="jt">Create your profile</h2>
+<div id="nmw"><label for="nm">Your name</label><input id="nm" maxlength="30" autocomplete="name"></div>
 <label for="ph">Your mobile number</label><input id="ph" inputmode="tel" placeholder="09XXXXXXXXX" autocomplete="tel">
-<p id="err" role="alert"></p><button class="p" id="jb" style="width:100%;padding:12px">Join Tracker</button></div></div>
+<div id="rcw" style="display:none"><label for="rc">Recovery code</label><input id="rc" placeholder="XXXXX-XXXXX" autocomplete="off"></div>
+<div id="otw" style="display:none"><label for="ot">SMS code</label><input id="ot" inputmode="numeric" maxlength="6" placeholder="6-digit code" autocomplete="one-time-code"></div>
+<p id="err" role="alert"></p><button class="p" id="jb" style="width:100%;padding:13px">Join Tracker</button><button class="lnk" id="jm">Already have an account? Sign in with a recovery code</button>
+<p class="fine">You share your location only with people you accept, and you can delete your account any time in Profile.</p></div></div></div>
 <div id="app"><div id="side">
-<div style="display:flex;gap:12px;align-items:center"><div id="av"></div><div><small>Hi,</small><h2 id="hi"></h2></div></div><div class="tabs" id="tb"><button data-t="f" aria-pressed="true">Friends</button><button data-t="p" aria-pressed="false">Profile</button></div>
-<div id="tp" style="display:none"><div style="text-align:center;margin:10px 0"><div id="avb"></div><div class="rowc"><button id="pc">Change photo</button><button id="pr">Remove</button></div><input id="pi" type="file" accept="image/*" hidden></div>
-<label for="pn">Name</label><input id="pn" maxlength="30"><label for="pm">Mobile number</label><input id="pm" inputmode="tel"><label for="pa">About me</label><input id="pa" maxlength="120" placeholder="e.g. school, landmark near home"><p class="mu" style="font-size:.85rem">Changing your number moves your friend links to the new number.</p><button class="p" id="ps" style="width:100%;padding:12px">Save profile</button></div>
-<div id="tf">
+<div class="hd"><div id="av"></div><div><small>Hi,</small><h2 id="hi"></h2></div><span id="cs" class="cs" title="Connection status"></span></div>
+<div id="sc"><div id="rt"><div id="rtl"></div><div style="display:flex;gap:14px;align-items:center;margin-top:8px"><div id="arw" style="width:56px;height:56px;flex:none;transition:transform .3s"><svg viewBox="0 0 24 24" width="56" height="56"><path d="M12 2 20 21 12 17 4 21z" fill="var(--pin)"/></svg></div><div><small id="arwt"></small><button id="rtx" style="margin-top:6px;padding:4px 10px">Clear all routes</button></div></div></div>
+<div id="sosb"></div><div id="inc"></div>
+<div id="tm"><div class="hero"><div><small id="gr"></small><h2 id="gn"></h2><p id="gs"></p></div><div class="rg" id="rg"></div></div>
 <button id="sh" aria-live="polite"><b id="sht">Connecting…</b><span id="shs">The free server may need up to a minute to wake up. Please wait.</span></button>
-<div id="rt"><div style="display:flex;gap:14px;align-items:center"><div id="arw" style="width:56px;height:56px;flex:none;transition:transform .3s"><svg viewBox="0 0 24 24" width="56" height="56"><path d="M12 2 20 21 12 17 4 21z" fill="var(--ac)"/></svg></div><div><b id="rtt"></b><small id="arwt"></small><button id="rtx" style="margin-top:6px;padding:4px 10px">Clear route</button></div></div></div>
-<h3>Add a friend</h3><div class="add"><input id="fp" inputmode="tel" placeholder="Friend’s number, 09XXXXXXXXX" aria-label="Friend’s number"><button class="p" id="fa">Send request</button></div>
-<div id="inc"></div><h3>Friends</h3><div id="fl"></div><div id="pend"></div>
-</div><p class="mu" style="font-size:.85rem;margin-top:24px">Map data © OpenStreetMap contributors. Directions by OSRM.</p>
-</div><div id="map"></div></div><div id="toast" role="status"></div>
+<div class="stats" id="stats"></div>
+<h3>Quick actions</h3><div class="qg"><button data-k="omw" class="q q1"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12h8M13 8l4 4-4 4"/></svg><span>On my way</span></button><button data-k="safe" class="q q2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3.5 8-7 10-3.5-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg><span>I’m safe</span></button><button data-k="sos" class="q q3"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/></svg><span>SOS</span></button><button data-g="full" class="q q4"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span>Full map</span></button><button data-g="add" class="q q5"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M18 8v6M15 11h6"/></svg><span>Add friend</span></button><button data-g="dir" class="q q6"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8z"/></svg><span>Directions</span></button><button data-g="meet" class="q q7"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h12l-2.5 4L17 12H5"/></svg><span>Meet-up</span></button><button data-g="alerts" class="q q8"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 1112 0v5l1.5 2h-15z"/><path d="M10 21h4"/></svg><span>Alerts</span></button></div>
+<div id="pb" class="fr" style="display:none;margin-top:10px"><div><b>SOS alerts when Tracker is closed</b><small id="pst"></small></div><button class="p" id="pbtn">Turn on</button></div>
+<h3>On the map</h3><div id="hf"></div>
+<h3>Recent activity</h3><div id="rec"></div>
+<div id="chkw"></div>
+<h3>Share Tracker</h3><div id="inv"><b>Invite your barkada</b><p class="fine" style="margin:4px 0 10px">Send the link. Your friend opens it and taps Install, no app store needed.</p><div class="add"><button class="p" id="invb" style="flex:1">Invite friends</button><button id="insb" style="display:none">Install app</button></div><p class="fine" id="inst" style="margin:10px 0 0"></p></div></div>
+<div id="tf" style="display:none"><h3>Add a friend</h3><div class="add"><input id="fp" inputmode="tel" placeholder="Friend’s number, 09XXXXXXXXX" aria-label="Friend’s number"><button class="p" id="fa">Send request</button></div>
+<h3>Friends</h3><div id="fl"></div><div id="pend"></div></div>
+<div id="td" style="display:none"><h3>Get directions</h3><div id="dr"><label for="dfrom">From</label><input id="dfrom" placeholder="My location (leave empty)" autocomplete="off"><label for="dto">To</label><input id="dto" placeholder="e.g. SM City Iloilo, Iloilo City" autocomplete="off"><div class="add" style="margin-top:10px"><button class="p" id="dgo" style="flex:1">Show directions</button><button id="dclr">Clear</button></div><div id="dres"></div></div>
+<h3>Meet-up point</h3><div id="mp"></div><button id="mset" style="margin-top:8px">Set a meet-up point</button>
+</div>
+<div id="ta" style="display:none"><div id="al"></div></div>
+<div id="tp" style="display:none"><div style="text-align:center;margin:10px 0"><div id="avb"></div><div class="rowc"><button id="pc">Change photo</button><button id="pr">Remove</button></div><input id="pi" type="file" accept="image/*" hidden></div>
+<label for="pn">Name</label><input id="pn" maxlength="30"><label for="pm">Mobile number</label><input id="pm" inputmode="tel"><label for="pa">About me</label><input id="pa" maxlength="120" placeholder="e.g. school, landmark near home"><p class="fine">Changing your number moves your friend links to the new number.</p><button class="p" id="ps" style="width:100%;padding:12px">Save profile</button>
+<h3>Settings</h3><label for="st">Theme</label><select id="st"><option value="auto">Match my device</option><option value="light">Light</option><option value="dark">Dark</option></select>
+<label for="sa">Auto-stop sharing</label><select id="sa"><option value="0">Never, I’ll stop it myself</option><option value="60">After 1 hour</option><option value="480">After 8 hours</option></select>
+<h3>Account</h3><p class="fine">Deleting removes your profile, photo and all friend links from our server.</p><button class="dng" id="de">Delete my account</button>
+<h3>Help and legal</h3>
+<details><summary>How does Tracker work?</summary><p>Add a friend’s mobile number. They get a request and must accept it. Once they accept and turn on sharing, you see them on the map. Either of you can stop at any time with End connection, Hide me, or by turning sharing off.</p></details>
+<details><summary>Who can see my location?</summary><p>Only friends you accepted, and only while sharing is on. Use Hide me to hide from one friend, or Auto-stop in Settings to switch sharing off after 1 or 8 hours. SOS sends your location once to your accepted friends, even if sharing is off.</p></details>
+<details><summary>What if I lose my phone or clear my browser?</summary><p>Sign in again with your number and the recovery code shown when you registered. Keep that code somewhere safe. It is shown only once.</p></details>
+<details><summary>Privacy Policy</summary><p><b>What we keep:</b> your name, mobile number, optional photo and “about me”, your friend links, a notification address for SOS alerts (if you turn them on), and a meet-up point if you set one. Your latest location is held only while sharing is on and is not written to our database.</p><p><b>Who else is involved:</b> maps and search come from OpenStreetMap, CARTO, OSRM and optionally Esri, so those services can see your device’s IP address and the places you search for. Hosting is by Render and Neon, and an SMS provider if code checks are enabled.</p><p><b>Your control:</b> you can delete your account in Profile at any time, which removes your profile and all friend links. Do not use Tracker to follow someone who has not agreed.</p></details>
+<details><summary>Terms of Use</summary><p>Use Tracker only with people who have agreed to share their location with you. Do not use it to stalk, harass or endanger anyone. Do not rely on Tracker as your only way to get emergency help. In an emergency, call your local emergency number. Tracker is provided as is, and locations and routes may be late or inaccurate.</p></details>
+<p class="fine" style="margin-top:14px">Tracker v1.0</p></div>
+<p class="fine" style="margin-top:24px">Map data © OpenStreetMap contributors. Directions by OSRM.</p></div>
+<nav id="tb" aria-label="Main">
+<button data-t="m" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 1114 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span>Home</span></button>
+<button data-t="f" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.5 0 4.5 2 4.5 4.5"/></svg><span>Friends</span><i id="fb" class="nb" style="display:none"></i></button>
+<button data-t="d" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8z"/></svg><span>Directions</span></button>
+<button data-t="a" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 1112 0v5l1.5 2h-15z"/><path d="M10 21h4"/></svg><span>Alerts</span><i id="nb" class="nb" style="display:none"></i></button>
+<button data-t="p" aria-pressed="false"><span id="navav" class="navav"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg></span><span>Profile</span></button>
+</nav></div>
+<div id="mapw"><div id="map"></div><div id="fs"></div>
+<div id="mc"><button id="mx">Full screen</button><button id="ms">Map: Street</button><button id="mf">Fit all</button><button id="mm">My location</button></div></div></div>
+<div id="cd" hidden><div class="mb"><h2>Save your recovery code</h2><p>You need this code and your number to sign in on a new phone or after clearing your browser. It is shown only once.</p><div class="code" id="cdv"></div><div class="rowc"><button id="cdc">Copy code</button><button class="p" id="cdx">I saved it</button></div></div></div>
+<div id="toast" role="status"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script>
 const $=i=>document.getElementById(i);
@@ -57,24 +177,51 @@ let ws,S={me:null,friends:[]},pos=null,map,meM,mk={},places={},lastSend=0,geoErr
 function toast(m){const t=$('toast');t.textContent=m;t.className='s';clearTimeout(toast.t);toast.t=setTimeout(()=>t.className='',2600)}
 const send=o=>ws&&ws.readyState===1&&ws.send(JSON.stringify(o));
 const lp=()=>{try{return JSON.parse(localStorage.getItem('trk-prof'))}catch(e){return null}},sp=o=>{try{localStorage.setItem('trk-prof',JSON.stringify(o))}catch(e){}};
-let restore=null,newPic=null;
+let restore=null,newPic=null,login=false,LOG=[],DM={};try{LOG=JSON.parse(localStorage.getItem('trk-log'))||[]}catch(e){}
+let ST={theme:'auto',mins:0,map:'street'};try{Object.assign(ST,JSON.parse(localStorage.getItem('trk-set')))}catch(e){}
+const saveST=()=>{try{localStorage.setItem('trk-set',JSON.stringify(ST))}catch(e){}};
+const TL={street:['https://tile.openstreetmap.org/{z}/{x}/{y}.png','© OpenStreetMap',19,'Street'],clean:[null,'© OpenStreetMap © CARTO',20,'Clean'],terrain:['https://tile.opentopomap.org/{z}/{x}/{y}.png','© OpenStreetMap © OpenTopoMap',17,'Terrain']};let tl=null;
+let tl2=null;
+function setTiles(){if(!map)return;if(tl)map.removeLayer(tl);if(tl2){map.removeLayer(tl2);tl2=null}const d=TL[ST.map]||TL.street,dk=document.documentElement.dataset.theme==='dark';
+ tl=L.tileLayer(d[0]||'https://{s}.basemaps.cartocdn.com/'+(dk?'dark_all':'light_all')+'/{z}/{x}/{y}{r}.png',{maxZoom:d[2],maxNativeZoom:d[4],attribution:d[1],subdomains:'abc'}).addTo(map);
+ if(TL.sat&&d===TL.sat)tl2=L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_only_labels/{z}/{x}/{y}{r}.png',{maxZoom:20,subdomains:'abc',zIndex:5,attribution:'© OpenStreetMap © CARTO'}).addTo(map);
+ $('ms').textContent='Map: '+d[3]}
+const themeNow=()=>ST.theme==='auto'?(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'):ST.theme;
+function applyTheme(){document.documentElement.dataset.theme=themeNow();setTiles()}
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>ST.theme==='auto'&&applyTheme());document.documentElement.dataset.theme=themeNow();
+
 const avHtml=(pic,name,ph,sz)=>'<span class="av" style="width:'+sz+'px;height:'+sz+'px;background:hsl('+hue(ph||'0')+' 65% 42%)">'+(pic?'<img alt="" src="'+esc(pic)+'">':esc((name||'?')[0].toUpperCase()))+'</span>';
 const meIcon=()=>{const p=S.me&&S.me.pic;return L.divIcon({className:'',iconSize:[44,44],iconAnchor:[22,22],html:'<div class="me">'+(p?'<img alt="" src="'+esc(p)+'">':'')+'</div>'})};
 const pinIcon=f=>L.divIcon({className:'',iconSize:[40,40],iconAnchor:[20,40],html:'<div class="pin" style="width:40px;height:40px;overflow:hidden;background:hsl('+hue(f.phone)+' 65% 42%)">'+(f.pic?'<img alt="" src="'+esc(f.pic)+'" style="width:100%;height:100%;object-fit:cover;transform:rotate(45deg) scale(1.3)">':'<b>'+esc(f.name[0].toUpperCase())+'</b>')+'</div>'});
-$('jb').onclick=async()=>{$('err').textContent='';try{const r=await fetch('/api/register',{method:'POST',body:JSON.stringify({name:$('nm').value,phone:$('ph').value})}),d=await r.json();
- if(!r.ok){$('err').textContent=d.error||'Could not join. Try again.';return}tok=d.token;try{localStorage.setItem('trk-token',tok)}catch(e){}start()}catch(e){$('err').textContent='Cannot reach the server. Check your internet.'}};
+let SMSON=false,otpSent=false;const jl=()=>$('jb').textContent=login?'Sign in':SMSON?(otpSent?'Verify and join':'Send me a code'):'Join Tracker';
+fetch('/api/config').then(r=>r.json()).then(d=>{SMSON=!!d.sms;jl();if(d.sat){TL.sat=['https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?token='+encodeURIComponent(d.sat),'Tiles © Esri — Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community',19,'Satellite',18];if(map&&ST.map==='sat')setTiles()}}).catch(()=>{});
+$('jm').onclick=()=>{login=!login;$('rcw').style.display=login?'':'none';$('nmw').style.display=login?'none':'';jl();$('otw').style.display=!login&&otpSent?'':'none';$('jt').textContent=login?'Welcome back':'Create your profile';$('jm').textContent=login?'I’m new here. Create a profile':'Already have an account? Sign in with a recovery code';$('err').textContent=''};
+$('jb').onclick=async()=>{$('err').textContent='';try{if(!login&&SMSON&&!otpSent){if(!$('nm').value.trim()){$('err').textContent='Enter your name first.';return}const r0=await fetch('/api/otp',{method:'POST',body:JSON.stringify({phone:$('ph').value})}),d0=await r0.json();if(!r0.ok){$('err').textContent=d0.error;return}otpSent=true;$('otw').style.display='';jl();toast('We sent a code to '+$('ph').value);return}
+ const r=await fetch(login?'/api/login':'/api/register',{method:'POST',body:JSON.stringify({name:$('nm').value,phone:$('ph').value,code:$('rc').value,otp:$('ot').value})}),d=await r.json();
+ if(!r.ok){$('err').textContent=d.error||'Could not continue. Try again.';return}tok=d.token;try{localStorage.setItem('trk-token',tok)}catch(e){}if(d.code){$('cdv').textContent=d.code;$('cd').hidden=false}start()}catch(e){$('err').textContent='Cannot reach the server. Check your internet and try again.'}};
+$('cdc').onclick=()=>{try{navigator.clipboard.writeText($('cdv').textContent).then(()=>toast('Code copied'))}catch(e){toast('Select the code and copy it')}};$('cdx').onclick=()=>{$('cd').hidden=true};
+function wipe(){try{['trk-token','trk-prof','trk-log'].forEach(k=>localStorage.removeItem(k))}catch(e){}location.reload()}
+$('de').onclick=()=>{if(confirm('Delete your Tracker account? This removes your profile, photo and all friend links, and cannot be undone.'))send({t:'delete'})};
+
 function start(){$('join').style.display='none';$('app').style.display='grid';const c0=lp();if(c0){$('hi').textContent=c0.name;$('av').innerHTML=avHtml(c0.pic,c0.name,c0.phone,52)}
- if(!map){map=L.map('map').setView([12.88,121.77],5);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);geo()}connect()}
+ if(!map){map=L.map('map').setView([12.88,121.77],5);setTiles();map.on('click',mapClick);(nativeGeo()||geo())}renderLog();connect()}
 function recover(){const pr=lp(),bail=()=>{try{localStorage.removeItem('trk-token')}catch(e){}location.reload()};if(!pr||!pr.phone)return bail();
  fetch('/api/register',{method:'POST',body:JSON.stringify({name:pr.name,phone:pr.phone})}).then(r=>r.json()).then(d=>{if(!d.token)throw 0;tok=d.token;try{localStorage.setItem('trk-token',tok)}catch(e){}restore=pr;connect();toast('Your account was restored. Please re-add your friends.')}).catch(bail)}
 function connect(){ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/?token='+tok);
- ws.onopen=()=>retry=1000;
- ws.onmessage=e=>{const d=JSON.parse(e.data);if(d.t==='err')return toast(d.msg);if(d.t!=='state')return;S=d;if(restore){send({t:'profile',name:restore.name,about:restore.about||'',pic:restore.pic||''});restore=null}else sp({name:S.me.name,phone:S.me.phone,about:S.me.about,pic:S.me.pic});if(S.me.sharing&&!wasOn){lastSend=0;sendLoc()}wasOn=S.me.sharing;render()};
- ws.onclose=ev=>{if(ev.code===4001)return recover();$('sht').textContent='Reconnecting…';const again=()=>setTimeout(connect,retry=Math.min(retry*2,10000));
+ ws.onopen=()=>{retry=1000;$('cs').className='cs on'};
+ ws.onmessage=e=>{const d=JSON.parse(e.data);if(d.t==='err')return toast(d.msg);if(d.t==='note')return gotNote(d);if(d.t!=='state')return;S=d;if(!pushed){pushed=true;setTimeout(pushInit,800)}if(restore){send({t:'profile',name:restore.name,about:restore.about||'',pic:restore.pic||''});restore=null}else sp({name:S.me.name,phone:S.me.phone,about:S.me.about,pic:S.me.pic});if(S.me.sharing&&!wasOn){lastSend=0;sendLoc()}wasOn=S.me.sharing;render()};
+ ws.onclose=ev=>{$('cs').className='cs';if(ev.code===4003)return wipe();if(ev.code===4001)return recover();$('sht').textContent='Reconnecting…';const again=()=>setTimeout(connect,retry=Math.min(retry*2,10000));
   fetch('/api/check?token='+tok).then(r=>r.status===401?recover():again()).catch(again)}}
+function updateMe(){if(!meM){meM=L.marker([pos.lat,pos.lng],{icon:meIcon(),zIndexOffset:1000}).addTo(map);map.setView([pos.lat,pos.lng],15)}else meM.setLatLng([pos.lat,pos.lng])}
+function nativeGeo(){const C=window.Capacitor;if(!C||!C.isNativePlatform||!C.isNativePlatform())return false;
+ Promise.resolve().then(()=>C.registerPlugin('LocalNotifications').requestPermissions()).catch(()=>{});
+ C.registerPlugin('BackgroundGeolocation').addWatcher({backgroundMessage:'Tracker is sharing your location with friends you approved.',backgroundTitle:'Tracker is on',requestPermissions:true,stale:false,distanceFilter:15},(l,er)=>{
+  if(er){geoErr=er.code==='NOT_AUTHORIZED'?'Allow location “All the time” for Tracker in your phone settings.':'Can’t find your location right now.';render();return}
+  geoErr='';pos={lat:l.latitude,lng:l.longitude};updateMe();
+  if(S.me&&S.me.sharing&&Date.now()-lastSend>4000){lastSend=Date.now();fetch('/api/loc',{method:'POST',body:JSON.stringify({token:tok,lat:pos.lat,lng:pos.lng})}).catch(()=>{})}render()}).catch(()=>{});return true}
 function geo(){if(!navigator.geolocation){geoErr='This browser can’t share location.';return}
  navigator.geolocation.watchPosition(p=>{geoErr='';pos={lat:p.coords.latitude,lng:p.coords.longitude};
-  if(!meM){meM=L.marker([pos.lat,pos.lng],{icon:meIcon(),zIndexOffset:1000}).addTo(map);map.setView([pos.lat,pos.lng],15)}else meM.setLatLng([pos.lat,pos.lng]);
+  updateMe();
   sendLoc();render()},er=>{geoErr=er.code===1?'Location is blocked. Allow it in your browser settings to use Tracker.':'Can’t find your location right now.';render()},{enableHighAccuracy:true,maximumAge:5000})}
 function sendLoc(){if(S.me&&S.me.sharing&&pos&&Date.now()-lastSend>4000){send({t:'loc',lat:pos.lat,lng:pos.lng});lastSend=Date.now()}}
 const km=(a,b)=>{const r=x=>x*Math.PI/180,h=Math.sin(r(b.lat-a.lat)/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(r(b.lng-a.lng)/2)**2;return 12742*Math.asin(Math.sqrt(h))};
@@ -85,46 +232,130 @@ async function place(f){const c=places[f.phone];if(c&&(Date.now()-c.t<30000||km(
  try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=16&lat=${f.loc.lat}&lon=${f.loc.lng}`),d=await r.json(),a=d.address||{};
   const n=[a.suburb||a.village||a.neighbourhood||a.quarter,a.city||a.town||a.municipality||a.county,a.state].filter(Boolean).join(', ');places[f.phone].name=n||d.display_name;render()}catch(e){}}
 function render(){if(!S.me)return;const fr=S.friends,inc=fr.filter(f=>f.status==='incoming'),acc=fr.filter(f=>f.status==='accepted'),out=fr.filter(f=>f.status==='outgoing'),on=S.me.sharing;
- $('hi').textContent=S.me.name;$('av').innerHTML=avHtml(S.me.pic,S.me.name,S.me.phone,52);if(newPic===null)$('avb').innerHTML=avHtml(S.me.pic,S.me.name,S.me.phone,96);if(meM&&meM._pc!==(S.me.pic||'')){meM.setIcon(meIcon());meM._pc=S.me.pic||''}$('sh').className=on?'on':'';$('sht').textContent=on?'You’re sharing your location':'Location sharing is off';
- $('shs').textContent=geoErr||(on?'Visible to '+acc.length+' accepted friend'+(acc.length===1?'':'s')+'. Tap to stop.':'No one can see where you are. Tap to share with friends you accepted.');
- $('inc').innerHTML=inc.length?'<h3>Requests</h3>'+inc.map(f=>`<div class="fr"><div><b>${esc(f.name)}</b><small>${esc(f.phone)} wants to see your location</small></div><div class="bt"><button class="p" data-a="accept" data-p="${f.phone}">Accept</button><button data-a="decline" data-p="${f.phone}">Decline</button></div></div>`).join(''):'';
+ $('hi').textContent=S.me.name;$('av').innerHTML=avHtml(S.me.pic,S.me.name,S.me.phone,52);$('navav').innerHTML=avHtml(S.me.pic,S.me.name,S.me.phone,24);if(newPic===null)$('avb').innerHTML=avHtml(S.me.pic,S.me.name,S.me.phone,96);if(meM&&meM._pc!==(S.me.pic||'')){meM.setIcon(meIcon());meM._pc=S.me.pic||''}$('sh').className=on?'on':'';$('sht').textContent=on?'You’re sharing your location':'Location sharing is off';
+ $('shs').textContent=geoErr||(on?'Visible to '+acc.length+' accepted friend'+(acc.length===1?'':'s')+'. Tap to stop.'+(S.me.until?' Auto-stops in '+Math.max(1,Math.round((S.me.until-Date.now())/60000))+' min.':''):'No one can see where you are. Tap to share with friends you accepted.');
+ $('fb').textContent=inc.length||'';$('fb').style.display=inc.length?'':'none';$('inc').innerHTML=inc.length?'<h3>Requests</h3>'+inc.map(f=>`<div class="fr"><div><b>${esc(f.name)}</b><small>${esc(f.phone)} wants to see your location</small></div><div class="bt"><button class="p" data-a="accept" data-p="${f.phone}">Accept</button><button data-a="decline" data-p="${f.phone}">Decline</button><button data-a="block" data-p="${f.phone}">Block</button></div></div>`).join(''):'';
  $('fl').innerHTML=acc.length?acc.map(f=>{if(f.loc)place(f);const d=f.loc&&pos?km(pos,f.loc):null,pl=places[f.phone]&&places[f.phone].name;
-  return `<div class="fr"><div style="display:flex;gap:10px;align-items:center;min-width:0">${avHtml(f.pic,f.name,f.phone,42)}<div><b>${esc(f.name)}</b>${f.about?'<small>'+esc(f.about)+'</small>':''}<small>${f.loc?esc(pl||'Finding the place…')+(d!=null?' · '+fmt(d)+' away':'')+(f.loc.ts?' · '+ago(f.loc.ts):''):(f.sharing?'Waiting for location…':'Not sharing right now')}</small></div></div><div class="bt"><button class="p" data-a="go" data-p="${f.phone}" ${f.loc&&pos?'':'disabled'}>Directions</button><button data-a="see" data-p="${f.phone}" ${f.loc?'':'disabled'}>Map</button><button data-a="remove" data-p="${f.phone}">End connection</button></div></div>`}).join(''):'<p class="mu">No friends yet. Add a friend’s number above. They must join Tracker and accept your request.</p>';
+  return `<div class="fr"><div style="display:flex;gap:10px;align-items:center;min-width:0">${avHtml(f.pic,f.name,f.phone,42)}<div><b>${esc(f.name)}</b>${f.about?'<small>'+esc(f.about)+'</small>':''}<small>${f.loc?esc(pl||'Finding the place…')+(d!=null?' · '+fmt(d)+' away':'')+(f.loc.ts?' · '+ago(f.loc.ts):''):(f.sharing?'Waiting for location…':'Not sharing right now')}</small></div></div><div class="bt"><button class="p" data-a="go" data-p="${f.phone}" ${f.loc&&pos?'':'disabled'}>Directions</button><button data-a="see" data-p="${f.phone}" ${f.loc?'':'disabled'}>Map</button><button data-a="hide" data-p="${f.phone}" data-on="${f.hid?0:1}">${f.hid?'Unhide me':'Hide me'}</button><button data-a="remove" data-p="${f.phone}">End connection</button></div></div>`}).join(''):'<p class="mu">No friends yet. Add a friend’s number above. They must join Tracker and accept your request.</p>';
  $('pend').innerHTML=out.length?'<h3>Waiting for reply</h3>'+out.map(f=>`<div class="fr"><div><b>${esc(f.name)}</b></div><button data-a="remove" data-p="${f.phone}">Cancel</button></div>`).join(''):'';
  const ids=new Set(acc.filter(f=>f.loc).map(f=>f.phone));
  for(const p in mk)if(!ids.has(p)){map.removeLayer(mk[p]);delete mk[p]}
  acc.forEach(f=>{if(!f.loc)return;const ll=[f.loc.lat,f.loc.lng],ic=f.pic||'';if(mk[f.phone]){mk[f.phone].setLatLng(ll);if(mk[f.phone]._pc!==ic){mk[f.phone].setIcon(pinIcon(f));mk[f.phone]._pc=ic}}else{mk[f.phone]=L.marker(ll,{icon:pinIcon(f)}).addTo(map).bindTooltip(f.name);mk[f.phone]._pc=ic}});
- checkNear(acc);if(routeFor){const f=acc.find(x=>x.phone===routeFor);if(!f||!f.loc)clearRoute();else if(Date.now()-lastRoute>20000)route(routeFor,false);arrow()}}
-async function route(p,fit=true){const f=S.friends.find(x=>x.phone===p);if(!f||!f.loc||!pos)return;lastRoute=Date.now();routeFor=p;
- try{const r=await fetch(`https://router.project-osrm.org/route/v1/driving/${pos.lng},${pos.lat};${f.loc.lng},${f.loc.lat}?overview=full&geometries=geojson`),d=await r.json(),rt=d.routes&&d.routes[0];if(!rt)throw 0;
-  if(routeL)map.removeLayer(routeL);routeL=L.geoJSON(rt.geometry,{style:{color:'#2B6BFF',weight:6,opacity:.85}}).addTo(map);if(fit)map.fitBounds(routeL.getBounds(),{padding:[40,40]});
-  $('rt').style.display='block';$('rtt').textContent='To '+f.name+': '+fmt(rt.distance/1000)+' · '+Math.max(1,Math.round(rt.duration/60))+' min by car'}catch(e){toast('Couldn’t get directions. Try again.');routeFor=null}}
-function clearRoute(){routeFor=null;if(routeL)map.removeLayer(routeL);routeL=null;$('rt').style.display='none'}
+ checkNear(acc);meetUI();homeUI(acc);dash();for(const k in routes){if(!tgt(k))clearRoute(k);else if(Date.now()-routes[k].t>20000)route(k,false)}arrow()}
+const RC=['#2B6BFF','#E8552F','#7B3FD1','#0E9F6E'],routes={};
+function tgt(k){if(k==='d:go')return DEST;if(k.startsWith('m:')){const o=k.slice(2),m=o===S.me.phone?S.me.meet:(S.friends.find(x=>x.phone===o)||{}).meet;return m?{name:m.label||'Meet-up point',loc:m}:null}const f=S.friends.find(x=>x.phone===k);return f&&f.loc?{name:f.name,loc:f.loc}:null}
+async function route(k,fit=true){const t=tgt(k),o0=t&&(t.from||pos);if(!t||!o0)return;
+ try{const r=await fetch(`https://router.project-osrm.org/route/v1/driving/${o0.lng},${o0.lat};${t.loc.lng},${t.loc.lat}?overview=full&geometries=geojson`),d=await r.json(),rt=d.routes&&d.routes[0];if(!rt)throw 0;
+  const used=Object.values(routes).map(x=>x.color),o=routes[k]||(routes[k]={color:RC.find(c=>!used.includes(c))||RC[0]});
+  if(o.layer)map.removeLayer(o.layer);o.layer=L.geoJSON(rt.geometry,{style:{color:o.color,weight:6,opacity:.85}}).addTo(map);o.t=Date.now();routeFor=k;
+  o.txt='To '+t.name+': '+fmt(rt.distance/1000)+' · '+Math.max(1,Math.round(rt.duration/60))+' min by car';
+  if(fit)map.fitBounds(L.featureGroup(Object.values(routes).map(x=>x.layer)).getBounds(),{padding:[40,40]});renderRoutes()}catch(e){toast('Couldn’t get directions. Try again.')}}
+function renderRoutes(){const ks=Object.keys(routes);$('rt').style.display=ks.length?'block':'none';
+ $('rtl').innerHTML=ks.map(k=>`<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><i style="width:14px;height:5px;border-radius:3px;background:${routes[k].color};flex:none"></i><b style="flex:1;font-size:.9rem">${esc(routes[k].txt)}</b><button data-a="rclr" data-p="${k}" style="padding:3px 9px">Clear</button></div>`).join('');arrow();fullInfo();dash()}
+function clearRoute(k){(k?[k]:Object.keys(routes)).forEach(x=>{if(routes[x]){if(routes[x].layer)map.removeLayer(routes[x].layer);delete routes[x]}});if(!k||k==='d:go')destClear();if(!routes[routeFor])routeFor=Object.keys(routes).pop()||null;renderRoutes()}
 const near={};
 function askNotif(){try{if('Notification' in window&&Notification.permission==='default')Notification.requestPermission()}catch(e){}}
 function checkNear(acc){if(!pos)return;acc.forEach(f=>{if(!f.loc)return;const d=km(pos,f.loc)*1000;
  if(d<150&&!near[f.phone]){near[f.phone]=1;const m=f.name+' is near you (about '+Math.round(d)+' m away).';toast(m);try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}try{if('Notification' in window&&Notification.permission==='granted')new Notification('Tracker',{body:m})}catch(e){}}else if(d>500)near[f.phone]=0})}
 let heading=null,cOn=false;
 function bearing(a,b){const r=x=>x*Math.PI/180,y=Math.sin(r(b.lng-a.lng))*Math.cos(r(b.lat)),x=Math.cos(r(a.lat))*Math.sin(r(b.lat))-Math.sin(r(a.lat))*Math.cos(r(b.lat))*Math.cos(r(b.lng-a.lng));return(Math.atan2(y,x)*180/Math.PI+360)%360}
-function arrow(){if(!routeFor||!pos)return;const f=S.friends.find(x=>x.phone===routeFor);if(!f||!f.loc)return;
- $('arw').style.transform='rotate('+(bearing(pos,f.loc)-(heading||0))+'deg)';$('arwt').textContent=heading==null?'Arrow points to your friend (north is up)':'Turn until the arrow points straight up'}
+function arrow(){if(!routeFor||!pos)return;const t=tgt(routeFor);if(!t)return;$('arw').style.transform='rotate('+(bearing(pos,t.loc)-(heading||0))+'deg)';$('arwt').textContent=heading==null?'Arrow points to '+t.name+' (north is up)':'Turn until the arrow points straight up'}
 function startCompass(){if(cOn)return;cOn=true;const on=e=>{let h=e.webkitCompassHeading;if(h==null&&e.absolute&&e.alpha!=null)h=360-e.alpha;if(h!=null){heading=h;arrow()}},
  go=()=>{addEventListener('deviceorientationabsolute',on,true);addEventListener('deviceorientation',on,true)};
  if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission)DeviceOrientationEvent.requestPermission().then(r=>r==='granted'&&go()).catch(()=>{});else go()}
 function fillP(){$('pn').value=S.me?S.me.name:'';$('pm').value=S.me?S.me.phone:'';$('pa').value=(S.me&&S.me.about)||''}
-function tab(t){$('tf').style.display=t==='f'?'':'none';$('tp').style.display=t==='p'?'':'none';[...$('tb').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));if(t==='p'){newPic=null;fillP();if(S.me)$('avb').innerHTML=avHtml(S.me.pic,S.me.name,S.me.phone,96)}}
-$('tb').onclick=e=>{const t=e.target.dataset.t;if(t)tab(t)};$('pc').onclick=()=>$('pi').click();
+let curTab='m',UN=0;function badge(){const e=$('nb');e.textContent=UN||'';e.style.display=UN?'':'none'}
+function tab(t){if($('app').classList.contains('full'))fullMap(false);curTab=t;['m','f','d','a','p'].forEach(k=>$('t'+k).style.display=k===t?'':'none');[...$('tb').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));$('sc').scrollTop=0;{const p=$('t'+t);p.classList.remove('pane-in');void p.offsetWidth;p.classList.add('pane-in')}if(t==='a'){UN=0;badge();renderLog()}if(t==='p'){newPic=null;fillP();$('st').value=ST.theme;$('sa').value=ST.mins;if(S.me)$('avb').innerHTML=avHtml(S.me.pic,S.me.name,S.me.phone,96)}}
+$('tb').onclick=e=>{const t=e.target.closest('[data-t]');if(t)tab(t.dataset.t)};$('pc').onclick=()=>$('pi').click();
 function shrink(file,cb){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=96;const m=Math.min(im.width,im.height);c.getContext('2d').drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,96,96);cb(c.toDataURL('image/jpeg',.7))};im.onerror=()=>toast('Could not read that photo');im.src=r.result};r.readAsDataURL(file)}
 $('pi').onchange=e=>{const f=e.target.files[0];if(f)shrink(f,d=>{newPic=d;$('avb').innerHTML=avHtml(d,S.me.name,S.me.phone,96)})};
 $('pr').onclick=()=>{newPic='';$('avb').innerHTML=avHtml('',S.me.name,S.me.phone,96)};
-$('ps').onclick=()=>{send({t:'profile',name:$('pn').value,about:$('pa').value,pic:newPic===null?undefined:newPic});newPic=null;const ph=$('pm').value.trim();if(ph&&ph!==S.me.phone)send({t:'phone',phone:ph});tab('f');toast('Profile saved')};
-$('rtx').onclick=clearRoute;
-$('sh').onclick=()=>{askNotif();if(!S.me)return;if(!S.me.sharing&&!pos&&!geoErr)toast('Waiting for your location…');send({t:'share',on:!S.me.sharing})};
+$('ps').onclick=async()=>{send({t:'profile',name:$('pn').value,about:$('pa').value,pic:newPic===null?undefined:newPic});newPic=null;const ph=$('pm').value.trim();
+ if(ph&&ph!==S.me.phone){let otp;if(SMSON){const r=await fetch('/api/otp',{method:'POST',body:JSON.stringify({phone:ph})});if(!r.ok){toast('Could not send an SMS code to that number.');return}otp=prompt('Enter the 6-digit code we sent to '+ph);if(!otp)return}send({t:'phone',phone:ph,otp})}tab('m');toast('Profile saved')};
+$('rtx').onclick=()=>clearRoute();
+function fullMap(on){$('app').classList.toggle('full',on);$('mx').textContent=on?'Exit full screen':'Full screen';setTimeout(()=>map&&map.invalidateSize(),60);setTimeout(()=>map&&map.invalidateSize(),350);fullInfo()}
+function fullInfo(){const sos=LOG.filter(x=>x.k==='sos'&&Date.now()-x.ts<1800000&&!DM[x.ts]);$('fs').innerHTML=Object.keys(routes).map(k=>`<div><i style="background:${routes[k].color}"></i>${esc(routes[k].txt)}</div>`).join('')+sos.map(x=>`<div class="fsos">${esc(x.m)}</div>`).join('')}
+$('mx').onclick=()=>fullMap(!$('app').classList.contains('full'));addEventListener('keydown',e=>{if(e.key==='Escape'&&$('app').classList.contains('full'))fullMap(false)});
+let PUSHON=false,pushed=false;const pushOK=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const b64=s=>{const r=atob((s+'='.repeat((4-s.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from([...r].map(x=>x.charCodeAt(0)))};
+async function subPush(ask){if(!pushOK())return'unsupported';try{if(Notification.permission==='default'&&ask)await Notification.requestPermission();if(Notification.permission!=='granted')return Notification.permission;
+ const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();if(!sub){const k=(await(await fetch('/api/push-key')).json()).key;if(!k)return'off';sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(k)})}
+ send({t:'sub',sub:sub.toJSON()});PUSHON=true;return'on'}catch(e){return'error'}}
+function pushUI(st){const el=$('pb'),nat=window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform();if(nat||st==='on'||st==='off'){el.style.display='none';return}el.style.display='';
+ const m={default:'Get notified of an SOS even when the app is closed.',denied:'Notifications are blocked. Allow them in your browser or phone settings.',unsupported:'This browser can’t do that yet. On iPhone, add Tracker to your Home Screen first.',error:'Couldn’t turn it on. Check your internet and try again.'};
+ $('pst').textContent=m[st]||m.default;$('pbtn').style.display=(st==='default'||st==='error')?'':'none'}
+async function pushInit(){pushUI(pushOK()?(Notification.permission==='granted'?await subPush(false):Notification.permission):'unsupported')}
+$('pbtn').onclick=async()=>pushUI(await subPush(true));
+let DEST=null,dm=null,fm=null,RES=[],DFROM=null;const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function geocode(q){const vb=pos?`&viewbox=${pos.lng-.6},${pos.lat+.6},${pos.lng+.6},${pos.lat-.6}`:'';const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=ph'+vb+'&q='+encodeURIComponent(q));return(await r.json()).map(x=>({name:x.display_name,lat:+x.lat,lng:+x.lon}))}
+function destClear(){DEST=null;if(dm){map.removeLayer(dm);dm=null}if(fm){map.removeLayer(fm);fm=null}$('dres').innerHTML=''}
+const shareCard=()=>DEST?`<div class="fr"><div><b>${esc(DEST.name)}</b><small>Only you can see this route.</small></div><button class="p" data-a="dshare">Share as meet-up point</button></div>`:'';
+async function setDest(r,from){clearRoute('d:go');DEST={name:r.name.split(',')[0],loc:{lat:r.lat,lng:r.lng},from:from||null};
+ dm=L.marker([r.lat,r.lng],{icon:L.divIcon({className:'',iconSize:[30,36],iconAnchor:[7,34],html:FLAG}),zIndexOffset:600}).addTo(map).bindTooltip(DEST.name);
+ if(from)fm=L.circleMarker([from.lat,from.lng],{radius:7,color:'#fff',weight:3,fillColor:'#0E9F6E',fillOpacity:1}).addTo(map);await route('d:go')}
+function pickDest(i){const r=RES[i];if(r)setDest(r,DFROM).then(()=>{$('dres').innerHTML=shareCard()})}
+$('dgo').onclick=async()=>{const to=$('dto').value.trim(),fr=$('dfrom').value.trim();if(!to){toast('Type where you want to go');return}
+ if(!fr&&!pos){toast('Waiting for your location…');return}
+ $('dres').innerHTML='<p class="mu fine">Searching…</p>';
+ try{let from=null;if(fr){const f=await geocode(fr);if(!f.length){$('dres').innerHTML='<p class="mu fine">Can’t find the starting place. Try adding the town name.</p>';return}from={lat:f[0].lat,lng:f[0].lng};await wait(1100)}
+  let r=await geocode(to),note='';if(!r.length&&to.includes(',')){const town=to.split(',').slice(1).join(',').trim();r=await geocode(town);if(r.length)note='Couldn’t find “'+esc(to.split(',')[0].trim())+'”, so this is '+esc(town)+'. Try a landmark nearby for the exact spot.'}
+  if(!r.length){$('dres').innerHTML='<p class="mu fine">Can’t find that place. Try adding the town, for example “SM City Iloilo, Iloilo City”.</p>';return}
+  DFROM=from;RES=r;await setDest(r[0],from);
+  const alt=r.slice(1,4).map((x,i)=>`<div class="fr"><div><b>${esc(x.name.split(',')[0])}</b><small>${esc(x.name.split(',').slice(1,3).join(','))}</small></div><button data-a="dpick" data-i="${i+1}">Go here</button></div>`).join('');
+  $('dres').innerHTML=shareCard()+(note?`<p class="mu fine">${note}</p>`:'')+(alt?'<p class="mu fine">Not the right place? Pick another:</p>'+alt:'')}catch(e){$('dres').innerHTML='<p class="mu fine">Search failed. Check your internet and try again.</p>'}};
+$('dto').addEventListener('keydown',e=>{if(e.key==='Enter')$('dgo').click()});
+$('dclr').onclick=()=>{clearRoute('d:go');$('dto').value='';$('dfrom').value=''};
+const FLAG='<svg width="30" height="36" viewBox="0 0 24 28"><path d="M5 2v24" stroke="#0B3C5D" stroke-width="2.5" stroke-linecap="round"/><path d="M5 3h14l-3.5 4.5L19 12H5z" fill="#FF9F1C" stroke="#0B3C5D" stroke-width="1.5" stroke-linejoin="round"/></svg>',mmk={};let picking=false;
+function homeUI(acc){const a=acc.filter(f=>f.loc);$('hf').innerHTML=a.length?a.map(f=>`<button class="chip" data-a="see" data-p="${f.phone}">${avHtml(f.pic,f.name,f.phone,28)}<span><b>${esc(f.name)}</b>${pos?'<small>'+fmt(km(pos,f.loc))+' away</small>':''}</span></button>`).join(''):'<p class="mu fine">No friends are sharing yet. Add a friend in the Friends tab, then ask them to accept and turn on sharing.</p>'}
+function meetList(){const a=[];if(S.me.meet)a.push({k:S.me.phone,by:'You',m:S.me.meet,mine:1});S.friends.forEach(f=>f.status==='accepted'&&f.meet&&a.push({k:f.phone,by:f.name,m:f.meet}));return a}
+function meetUI(){const L2=meetList(),ids=new Set(L2.map(x=>x.k));for(const k in mmk)if(!ids.has(k)){map.removeLayer(mmk[k]);delete mmk[k]}
+ L2.forEach(x=>{const ll=[x.m.lat,x.m.lng];if(mmk[x.k])mmk[x.k].setLatLng(ll);else mmk[x.k]=L.marker(ll,{icon:L.divIcon({className:'',iconSize:[30,36],iconAnchor:[7,34],html:FLAG}),zIndexOffset:500}).addTo(map).bindTooltip(x.m.label||'Meet-up point')});
+ $('mp').innerHTML=L2.length?L2.map(x=>`<div class="fr"><div><b>${esc(x.m.label||'Meet-up point')}</b><small>Set by ${esc(x.by)}${pos?' · '+fmt(km(pos,x.m))+' from you':''}</small></div><div class="bt"><button class="p" data-a="mgo" data-p="${x.k}">Directions</button><button data-a="msee" data-p="${x.k}">Map</button>${x.mine?'<button data-a="mclr">Clear</button>':''}</div></div>`).join(''):'<p class="mu fine">No meet-up point yet. Set one and your friends will see how far they are from it.</p>'}
+function mapClick(e){if(!picking)return;picking=false;map.getContainer().style.cursor='';const lab=prompt('Name this place','Meet-up point');if(lab===null)return;send({t:'meet',on:true,lat:e.latlng.lat,lng:e.latlng.lng,label:lab.trim()||'Meet-up point'})}
+$('mset').onclick=()=>{picking=true;map.getContainer().style.cursor='crosshair';toast('Tap the map where everyone should meet')};
+$('st').onchange=()=>{ST.theme=$('st').value;saveST();applyTheme()};$('sa').onchange=()=>{ST.mins=+$('sa').value;saveST()};
+$('ms').onclick=()=>{const k=Object.keys(TL);ST.map=k[(k.indexOf(ST.map)+1)%k.length];saveST();setTiles()};
+$('mf').onclick=()=>{const p=[];if(pos)p.push([pos.lat,pos.lng]);S.friends.forEach(f=>f.status==='accepted'&&f.loc&&p.push([f.loc.lat,f.loc.lng]));p.length>1?map.fitBounds(p,{padding:[60,60]}):p.length?map.setView(p[0],15):toast('No locations to show yet')};
+$('mm').onclick=()=>pos?map.setView([pos.lat,pos.lng],16):toast('Waiting for your location…');
+$('tm').addEventListener('click',e=>{const b=e.target.closest('[data-k],[data-g]');if(!b)return;
+ if(b.dataset.k){const k=b.dataset.k;if(k==='sos'&&!confirm('Send an SOS with your location to all your accepted friends?'))return;send({t:'note',kind:k,lat:pos&&pos.lat,lng:pos&&pos.lng});toast(k==='sos'?'SOS sent to your friends':k==='safe'?'“I’m safe” sent':'“On my way” sent');return}
+ ({friends:()=>tab('f'),dir:()=>tab('d'),alerts:()=>tab('a'),profile:()=>tab('p'),add:()=>{tab('f');setTimeout(()=>$('fp').focus(),80)},meet:()=>{tab('d');setTimeout(()=>$('mset').scrollIntoView({block:'center'}),80)},full:()=>fullMap(true),share:()=>$('sh').click(),push:()=>{if($('pb').style.display!=='none')$('pbtn').click();else tab('p')}})[b.dataset.g]()});
+let DIP=null;const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();DIP=e;if(!standalone)$('insb').style.display=''});addEventListener('appinstalled',()=>{DIP=null;$('insb').style.display='none';toast('Tracker installed')});
+$('insb').onclick=async()=>{if(!DIP)return;DIP.prompt();try{await DIP.userChoice}catch(e){}DIP=null;$('insb').style.display='none'};
+$('invb').onclick=()=>{const d={title:'Tracker',text:'Join me on Tracker. You only share your location with people you approve. Open the link, then tap Install:',url:location.origin};if(navigator.share)navigator.share(d).catch(()=>{});else{try{navigator.clipboard.writeText(d.text+' '+d.url).then(()=>toast('Invite link copied'),()=>toast(d.url))}catch(e){toast(d.url)}}};
+$('inst').textContent=standalone?'You are using the installed app.':/iphone|ipad|ipod/i.test(navigator.userAgent)?'On iPhone: open the link in Safari, tap Share, then Add to Home Screen.':'On Android: open the link in Chrome, then tap Install app, or use the menu and choose Add to Home screen.';
+const greet=()=>{const h=new Date().getHours();return h<12?'Magandang umaga':h<18?'Magandang hapon':'Magandang gabi'};
+const ago2=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'};
+function dash(){if(!S.me||!$('gr'))return;const acc=S.friends.filter(f=>f.status==='accepted'),live=acc.filter(f=>f.loc).length,nr=Object.keys(routes).length,day=LOG.filter(x=>Date.now()-x.ts<864e5).length,mt=meetList()[0];
+ if(S.me.sharing)try{localStorage.setItem('trk-shared','1')}catch(e){}
+ let shared=false;try{shared=!!localStorage.getItem('trk-shared')}catch(e){}
+ const ck=[{ok:!!S.me.pic,t:'Add a profile photo',g:'profile'},{ok:acc.length>0,t:'Connect with a friend',g:'add'},{ok:PUSHON||(window.Notification&&Notification.permission==='granted'),t:'Turn on SOS notifications',g:'push'},{ok:shared,t:'Share your location once',g:'share'}],done=ck.filter(x=>x.ok).length;
+ $('gr').textContent=greet();$('gn').textContent=S.me.name;$('gs').textContent=S.me.sharing?'Visible to '+acc.length+' friend'+(acc.length===1?'':'s')+' right now.':'Your location is private right now.';
+ $('rg').innerHTML=`<svg viewBox="0 0 44 44" width="56" height="56"><circle cx="22" cy="22" r="18" fill="none" stroke="var(--ln)" stroke-width="5"/><circle cx="22" cy="22" r="18" fill="none" stroke="var(--pin)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(113*done/ck.length).toFixed(1)} 113" transform="rotate(-90 22 22)"/></svg><b>${done}/${ck.length}</b>`;
+ const st=(g,n,l,s)=>`<button class="st" data-g="${g}"><b>${n}</b><span>${l}</span><small>${s}</small></button>`;
+ $('stats').innerHTML=st('friends',live+'/'+acc.length,'Friends sharing',live?'on the map now':'none on the map')+st('dir',nr,'Active routes',nr?'tap to manage':'none yet')+st('alerts',day,'Alerts today','last 24 hours')+st('meet',mt?'1':'0','Meet-up',mt?esc(mt.m.label||'Meet-up point'):'tap to set one');
+ const kc={sos:'#C4262E',safe:'#0E9F6E',omw:'#2B6BFF'};
+ $('rec').innerHTML=LOG.length?LOG.slice(0,4).map(x=>`<div class="ra"><i style="background:${kc[x.k]||'#999'}"></i><div><b>${esc(x.m)}</b><small>${ago2(x.ts)}</small></div></div>`).join(''):'<p class="mu fine">Nothing yet. SOS, “I’m safe” and “On my way” messages from friends will show up here.</p>';
+ $('chkw').innerHTML=done<ck.length?'<h3>Get set up</h3>'+ck.map(x=>`<button class="ck${x.ok?' ok':''}" ${x.ok?'disabled':`data-g="${x.g}"`}><i>${x.ok?'✓':''}</i><span>${x.t}</span></button>`).join(''):''}
+const NK={sos:'sent an SOS and needs help',safe:'is safe',omw:'is on the way'};
+function gotNote(d){const m=d.from+' '+NK[d.kind];LOG.unshift({m,k:d.kind,ts:d.ts,p:d.phone,loc:d.loc});LOG.length=Math.min(LOG.length,30);try{localStorage.setItem('trk-log',JSON.stringify(LOG))}catch(e){}
+ toast(m);try{navigator.vibrate&&navigator.vibrate(d.kind==='sos'?[400,150,400,150,400]:[200])}catch(e){}try{if(!PUSHON&&'Notification' in window&&Notification.permission==='granted')new Notification('Tracker',{body:m})}catch(e){}if(curTab!=='a'){UN++;badge()}renderLog()}
+function renderLog(){const ln=x=>x.loc?`<button data-a="loc" data-lat="${x.loc.lat}" data-lng="${x.loc.lng}">Show on map</button>`:'';
+ $('al').innerHTML=LOG.length?LOG.map(x=>`<div class="fr"><div><b>${esc(x.m)}</b><small>${new Date(x.ts).toLocaleString([],{dateStyle:'medium',timeStyle:'short'})}</small></div>${ln(x)}</div>`).join(''):'<p class="mu">No alerts yet. SOS, “I’m safe” and “On my way” messages from your friends show up here.</p>';
+ $('sosb').innerHTML=LOG.filter(x=>x.k==='sos'&&Date.now()-x.ts<1800000&&!DM[x.ts]).map(x=>`<div class="sosb"><b>${esc(x.m)}</b><div class="bt">${ln(x)}<button data-a="dis" data-ts="${x.ts}">Dismiss</button></div></div>`).join('');fullInfo();dash()}
+
+$('sh').onclick=()=>{askNotif();if(!S.me)return;if(!S.me.sharing&&!pos&&!geoErr)toast('Waiting for your location…');send({t:'share',on:!S.me.sharing,mins:ST.mins})};
 $('fa').onclick=()=>{const v=$('fp').value.trim();if(!v)return toast('Enter your friend’s number');send({t:'request',phone:v});$('fp').value='';toast('Request sent')};
-$('side').addEventListener('click',e=>{const a=e.target.dataset.a,p=e.target.dataset.p;if(!a)return;
+$('side').addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)return;e={target:el};const a=e.target.dataset.a,p=e.target.dataset.p;if(!a)return;
  if(a==='go'){startCompass();askNotif();route(p)}else if(a==='see'){const f=S.friends.find(x=>x.phone===p);if(f&&f.loc)map.setView([f.loc.lat,f.loc.lng],16)}
- else{if(a==='remove'&&routeFor===p)clearRoute();send({t:a,phone:p})}});
+ else if(a==='mgo'){startCompass();route('m:'+p)}else if(a==='rclr')clearRoute(p);else if(a==='dpick')pickDest(+e.target.dataset.i);else if(a==='dshare'){if(DEST){send({t:'meet',on:true,lat:DEST.loc.lat,lng:DEST.loc.lng,label:DEST.name});toast('Shared with your friends as a meet-up point')}}else if(a==='mclr')send({t:'meet',on:false});
+ else if(a==='msee'){const o=meetList().find(x=>x.k===p);if(o)map.setView([o.m.lat,o.m.lng],16)}
+ else if(a==='hide')send({t:'hide',phone:p,on:e.target.dataset.on==='1'});
+ else if(a==='loc'){map.setView([+e.target.dataset.lat,+e.target.dataset.lng],16);L.circleMarker([+e.target.dataset.lat,+e.target.dataset.lng],{radius:12,color:'#C4262E',fillOpacity:.4}).addTo(map)}
+ else if(a==='dis'){DM[e.target.dataset.ts]=1;renderLog()}
+ else{if(a==='block'&&!confirm('Block this person? They will not be able to send you requests.'))return;if(a==='remove')clearRoute(p);send({t:a,phone:p})}});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 setInterval(render,30000);
-if(tok)start();
+applyTheme();if(tok)start();
 </script></body></html>
