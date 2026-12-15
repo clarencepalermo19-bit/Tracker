@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Tracker</title>
-<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0B3C5D"><link rel="icon" href="icon.svg">
+<link rel="manifest" href="manifest.json"><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="theme-color" content="#0B3C5D"><link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -113,6 +113,10 @@ details{background:var(--sf);border-radius:12px;padding:10px 12px;margin-bottom:
 .pane-in{animation:pin .25s ease}@keyframes pin{from{opacity:0;transform:translateY(6px)}}
 @media(prefers-reduced-motion:reduce){.pane-in{animation:none}}
 #inv{background:var(--sf);border-radius:16px;padding:14px}
+#gm{position:fixed;inset:0;z-index:3000;background:#0008;display:grid;place-items:center;padding:20px}
+.gfl{max-height:230px;overflow:auto;margin:10px 0}.gf{display:flex;align-items:center;gap:10px;padding:8px;border-radius:10px;font-weight:400;margin:0}.gf input{width:auto}.gf:hover{background:var(--sf)}
+.gc{background:var(--sf);border-radius:16px;padding:14px;margin-bottom:10px}.gh b{font-size:1rem}.gav{display:flex;gap:10px;overflow-x:auto;margin-top:10px}.gm{display:flex;flex-direction:column;align-items:center;gap:2px}.gm small{font-size:.65rem}
+#rt{max-height:38vh;overflow:auto}.sosb.mine{border-color:var(--a3);background:color-mix(in srgb,var(--a3) 14%,transparent)}
 </style>
 </head><body>
 <div id="join"><div class="hp" aria-hidden="true"><i></i><i></i><svg viewBox="0 0 24 24" width="44" height="44"><path d="M12 2c-4 0-7 3-7 7 0 5.2 7 13 7 13s7-7.8 7-13c0-4-3-7-7-7zm0 9.5a2.5 2.5 0 110-5 2.5 2.5 0 010 5z" fill="var(--pin)"/></svg></div>
@@ -138,7 +142,8 @@ details{background:var(--sf);border-radius:12px;padding:10px 12px;margin-bottom:
 <h3>Recent activity</h3><div id="rec"></div>
 <div id="chkw"></div>
 <h3>Share Tracker</h3><div id="inv"><b>Invite your barkada</b><p class="fine" style="margin:4px 0 10px">Send the link. Your friend opens it and taps Install, no app store needed.</p><div class="add"><button class="p" id="invb" style="flex:1">Invite friends</button><button id="insb" style="display:none">Install app</button></div><p class="fine" id="inst" style="margin:10px 0 0"></p></div></div>
-<div id="tf" style="display:none"><h3>Add a friend</h3><div class="add"><input id="fp" inputmode="tel" placeholder="Friend’s number, 09XXXXXXXXX" aria-label="Friend’s number"><button class="p" id="fa">Send request</button></div>
+<div id="tf" style="display:none"><h3>Groups</h3><div id="gl"></div><button id="gnew" style="margin-top:6px">Create a group</button>
+<h3>Add a friend</h3><div class="add"><input id="fp" inputmode="tel" placeholder="Friend’s number, 09XXXXXXXXX" aria-label="Friend’s number"><button class="p" id="fa">Send request</button></div>
 <h3>Friends</h3><div id="fl"></div><div id="pend"></div></div>
 <div id="td" style="display:none"><h3>Get directions</h3><div id="dr"><label for="dfrom">From</label><input id="dfrom" placeholder="My location (leave empty)" autocomplete="off"><label for="dto">To</label><input id="dto" placeholder="e.g. SM City Iloilo, Iloilo City" autocomplete="off"><div class="add" style="margin-top:10px"><button class="p" id="dgo" style="flex:1">Show directions</button><button id="dclr">Clear</button></div><div id="dres"></div></div>
 <h3>Meet-up point</h3><div id="mp"></div><button id="mset" style="margin-top:8px">Set a meet-up point</button>
@@ -167,6 +172,7 @@ details{background:var(--sf);border-radius:12px;padding:10px 12px;margin-bottom:
 <div id="mapw"><div id="map"></div><div id="fs"></div>
 <div id="mc"><button id="mx">Full screen</button><button id="ms">Map: Street</button><button id="mf">Fit all</button><button id="mm">My location</button></div></div></div>
 <div id="cd" hidden><div class="mb"><h2>Save your recovery code</h2><p>You need this code and your number to sign in on a new phone or after clearing your browser. It is shown only once.</p><div class="code" id="cdv"></div><div class="rowc"><button id="cdc">Copy code</button><button class="p" id="cdx">I saved it</button></div></div></div>
+<div id="gm" hidden><div class="mb"><h2 id="gmt">Create a group</h2><div id="gmn"><label for="gname">Group name</label><input id="gname" maxlength="30" placeholder="e.g. Barkada Iloilo"></div><p class="fine">Pick friends to invite. They must accept first. Joined members can see each other’s location while they are sharing, even if they are not friends with each other.</p><div id="gfl" class="gfl"></div><div class="rowc"><button id="gmx">Cancel</button><button class="p" id="gmok">Create and invite</button></div></div></div>
 <div id="toast" role="status"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script>
@@ -234,21 +240,23 @@ async function place(f){const c=places[f.phone];if(c&&(Date.now()-c.t<30000||km(
 function render(){if(!S.me)return;const fr=S.friends,inc=fr.filter(f=>f.status==='incoming'),acc=fr.filter(f=>f.status==='accepted'),out=fr.filter(f=>f.status==='outgoing'),on=S.me.sharing;
  $('hi').textContent=S.me.name;$('av').innerHTML=avHtml(S.me.pic,S.me.name,S.me.phone,52);$('navav').innerHTML=avHtml(S.me.pic,S.me.name,S.me.phone,24);if(newPic===null)$('avb').innerHTML=avHtml(S.me.pic,S.me.name,S.me.phone,96);if(meM&&meM._pc!==(S.me.pic||'')){meM.setIcon(meIcon());meM._pc=S.me.pic||''}$('sh').className=on?'on':'';$('sht').textContent=on?'You’re sharing your location':'Location sharing is off';
  $('shs').textContent=geoErr||(on?'Visible to '+acc.length+' accepted friend'+(acc.length===1?'':'s')+'. Tap to stop.'+(S.me.until?' Auto-stops in '+Math.max(1,Math.round((S.me.until-Date.now())/60000))+' min.':''):'No one can see where you are. Tap to share with friends you accepted.');
- $('fb').textContent=inc.length||'';$('fb').style.display=inc.length?'':'none';$('inc').innerHTML=inc.length?'<h3>Requests</h3>'+inc.map(f=>`<div class="fr"><div><b>${esc(f.name)}</b><small>${esc(f.phone)} wants to see your location</small></div><div class="bt"><button class="p" data-a="accept" data-p="${f.phone}">Accept</button><button data-a="decline" data-p="${f.phone}">Decline</button><button data-a="block" data-p="${f.phone}">Block</button></div></div>`).join(''):'';
+ {const nI=inc.length+(S.groups||[]).filter(g=>g.status==='invited').length;$('fb').textContent=nI||'';$('fb').style.display=nI?'':'none'}$('inc').innerHTML=gInv()+(inc.length?'<h3>Requests</h3>'+inc.map(f=>`<div class="fr"><div><b>${esc(f.name)}</b><small>${esc(f.phone)} wants to see your location</small></div><div class="bt"><button class="p" data-a="accept" data-p="${f.phone}">Accept</button><button data-a="decline" data-p="${f.phone}">Decline</button><button data-a="block" data-p="${f.phone}">Block</button></div></div>`).join(''):'');
  $('fl').innerHTML=acc.length?acc.map(f=>{if(f.loc)place(f);const d=f.loc&&pos?km(pos,f.loc):null,pl=places[f.phone]&&places[f.phone].name;
   return `<div class="fr"><div style="display:flex;gap:10px;align-items:center;min-width:0">${avHtml(f.pic,f.name,f.phone,42)}<div><b>${esc(f.name)}</b>${f.about?'<small>'+esc(f.about)+'</small>':''}<small>${f.loc?esc(pl||'Finding the place…')+(d!=null?' · '+fmt(d)+' away':'')+(f.loc.ts?' · '+ago(f.loc.ts):''):(f.sharing?'Waiting for location…':'Not sharing right now')}</small></div></div><div class="bt"><button class="p" data-a="go" data-p="${f.phone}" ${f.loc&&pos?'':'disabled'}>Directions</button><button data-a="see" data-p="${f.phone}" ${f.loc?'':'disabled'}>Map</button><button data-a="hide" data-p="${f.phone}" data-on="${f.hid?0:1}">${f.hid?'Unhide me':'Hide me'}</button><button data-a="remove" data-p="${f.phone}">End connection</button></div></div>`}).join(''):'<p class="mu">No friends yet. Add a friend’s number above. They must join Tracker and accept your request.</p>';
  $('pend').innerHTML=out.length?'<h3>Waiting for reply</h3>'+out.map(f=>`<div class="fr"><div><b>${esc(f.name)}</b></div><button data-a="remove" data-p="${f.phone}">Cancel</button></div>`).join(''):'';
  const ids=new Set(acc.filter(f=>f.loc).map(f=>f.phone));
  for(const p in mk)if(!ids.has(p)){map.removeLayer(mk[p]);delete mk[p]}
  acc.forEach(f=>{if(!f.loc)return;const ll=[f.loc.lat,f.loc.lng],ic=f.pic||'';if(mk[f.phone]){mk[f.phone].setLatLng(ll);if(mk[f.phone]._pc!==ic){mk[f.phone].setIcon(pinIcon(f));mk[f.phone]._pc=ic}}else{mk[f.phone]=L.marker(ll,{icon:pinIcon(f)}).addTo(map).bindTooltip(f.name);mk[f.phone]._pc=ic}});
- checkNear(acc);meetUI();homeUI(acc);dash();for(const k in routes){if(!tgt(k))clearRoute(k);else if(Date.now()-routes[k].t>20000)route(k,false)}arrow()}
-const RC=['#2B6BFF','#E8552F','#7B3FD1','#0E9F6E'],routes={};
-function tgt(k){if(k==='d:go')return DEST;if(k.startsWith('m:')){const o=k.slice(2),m=o===S.me.phone?S.me.meet:(S.friends.find(x=>x.phone===o)||{}).meet;return m?{name:m.label||'Meet-up point',loc:m}:null}const f=S.friends.find(x=>x.phone===k);return f&&f.loc?{name:f.name,loc:f.loc}:null}
+ checkNear(acc);meetUI();homeUI(acc);groupsUI();dash();for(const k in routes){if(!tgt(k))clearRoute(k);else if(Date.now()-routes[k].t>(k.startsWith('g:')?60000:20000))route(k,false)}arrow()}
+const RC=['#2B6BFF','#E8552F','#7B3FD1','#0E9F6E','#D6336C','#F59F00','#0C8599','#5C940D','#862E9C','#1864AB'],routes={};
+function tgt(k){if(k==='d:go')return DEST;
+ if(k.startsWith('g:')){const[,id,ph]=k.split(':'),g=(S.groups||[]).find(x=>x.id===id);if(!g||!g.meet)return null;const m=g.members.find(x=>x.phone===ph);if(!m)return null;const me=ph===S.me.phone;if(!me&&!m.loc)return null;return{name:g.meet.label,loc:g.meet,from:me?null:{lat:m.loc.lat,lng:m.loc.lng},lab:(me?'You':m.name)+' to '+g.meet.label}}
+ if(k.startsWith('gm:')){const g=(S.groups||[]).find(x=>x.id===k.slice(3));return g&&g.meet?{name:g.meet.label,loc:g.meet}:null}if(k.startsWith('m:')){const o=k.slice(2),m=o===S.me.phone?S.me.meet:(S.friends.find(x=>x.phone===o)||{}).meet;return m?{name:m.label||'Meet-up point',loc:m}:null}const f=S.friends.find(x=>x.phone===k);return f&&f.loc?{name:f.name,loc:f.loc}:null}
 async function route(k,fit=true){const t=tgt(k),o0=t&&(t.from||pos);if(!t||!o0)return;
  try{const r=await fetch(`https://router.project-osrm.org/route/v1/driving/${o0.lng},${o0.lat};${t.loc.lng},${t.loc.lat}?overview=full&geometries=geojson`),d=await r.json(),rt=d.routes&&d.routes[0];if(!rt)throw 0;
   const used=Object.values(routes).map(x=>x.color),o=routes[k]||(routes[k]={color:RC.find(c=>!used.includes(c))||RC[0]});
   if(o.layer)map.removeLayer(o.layer);o.layer=L.geoJSON(rt.geometry,{style:{color:o.color,weight:6,opacity:.85}}).addTo(map);o.t=Date.now();routeFor=k;
-  o.txt='To '+t.name+': '+fmt(rt.distance/1000)+' · '+Math.max(1,Math.round(rt.duration/60))+' min by car';
+  o.txt=(t.lab||'To '+t.name)+': '+fmt(rt.distance/1000)+' · '+Math.max(1,Math.round(rt.duration/60))+' min by car';
   if(fit)map.fitBounds(L.featureGroup(Object.values(routes).map(x=>x.layer)).getBounds(),{padding:[40,40]});renderRoutes()}catch(e){toast('Couldn’t get directions. Try again.')}}
 function renderRoutes(){const ks=Object.keys(routes);$('rt').style.display=ks.length?'block':'none';
  $('rtl').innerHTML=ks.map(k=>`<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><i style="width:14px;height:5px;border-radius:3px;background:${routes[k].color};flex:none"></i><b style="flex:1;font-size:.9rem">${esc(routes[k].txt)}</b><button data-a="rclr" data-p="${k}" style="padding:3px 9px">Clear</button></div>`).join('');arrow();fullInfo();dash()}
@@ -274,7 +282,7 @@ $('ps').onclick=async()=>{send({t:'profile',name:$('pn').value,about:$('pa').val
  if(ph&&ph!==S.me.phone){let otp;if(SMSON){const r=await fetch('/api/otp',{method:'POST',body:JSON.stringify({phone:ph})});if(!r.ok){toast('Could not send an SMS code to that number.');return}otp=prompt('Enter the 6-digit code we sent to '+ph);if(!otp)return}send({t:'phone',phone:ph,otp})}tab('m');toast('Profile saved')};
 $('rtx').onclick=()=>clearRoute();
 function fullMap(on){$('app').classList.toggle('full',on);$('mx').textContent=on?'Exit full screen':'Full screen';setTimeout(()=>map&&map.invalidateSize(),60);setTimeout(()=>map&&map.invalidateSize(),350);fullInfo()}
-function fullInfo(){const sos=LOG.filter(x=>x.k==='sos'&&Date.now()-x.ts<1800000&&!DM[x.ts]);$('fs').innerHTML=Object.keys(routes).map(k=>`<div><i style="background:${routes[k].color}"></i>${esc(routes[k].txt)}</div>`).join('')+sos.map(x=>`<div class="fsos">${esc(x.m)}</div>`).join('')}
+function fullInfo(){const sos=activeSos();$('fs').innerHTML=Object.keys(routes).map(k=>`<div><i style="background:${routes[k].color}"></i>${esc(routes[k].txt)}</div>`).join('')+sos.map(x=>`<div class="fsos">${esc(x.m)}</div>`).join('')}
 $('mx').onclick=()=>fullMap(!$('app').classList.contains('full'));addEventListener('keydown',e=>{if(e.key==='Escape'&&$('app').classList.contains('full'))fullMap(false)});
 let PUSHON=false,pushed=false;const pushOK=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 const b64=s=>{const r=atob((s+'='.repeat((4-s.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from([...r].map(x=>x.charCodeAt(0)))};
@@ -307,24 +315,47 @@ $('dto').addEventListener('keydown',e=>{if(e.key==='Enter')$('dgo').click()});
 $('dclr').onclick=()=>{clearRoute('d:go');$('dto').value='';$('dfrom').value=''};
 const FLAG='<svg width="30" height="36" viewBox="0 0 24 28"><path d="M5 2v24" stroke="#0B3C5D" stroke-width="2.5" stroke-linecap="round"/><path d="M5 3h14l-3.5 4.5L19 12H5z" fill="#FF9F1C" stroke="#0B3C5D" stroke-width="1.5" stroke-linejoin="round"/></svg>',mmk={};let picking=false;
 function homeUI(acc){const a=acc.filter(f=>f.loc);$('hf').innerHTML=a.length?a.map(f=>`<button class="chip" data-a="see" data-p="${f.phone}">${avHtml(f.pic,f.name,f.phone,28)}<span><b>${esc(f.name)}</b>${pos?'<small>'+fmt(km(pos,f.loc))+' away</small>':''}</span></button>`).join(''):'<p class="mu fine">No friends are sharing yet. Add a friend in the Friends tab, then ask them to accept and turn on sharing.</p>'}
-function meetList(){const a=[];if(S.me.meet)a.push({k:S.me.phone,by:'You',m:S.me.meet,mine:1});S.friends.forEach(f=>f.status==='accepted'&&f.meet&&a.push({k:f.phone,by:f.name,m:f.meet}));return a}
+function meetList(){const a=[];(S.groups||[]).forEach(g=>g.status==='joined'&&g.meet&&a.push({k:'G'+g.id,by:g.name+' (group)',m:g.meet}));if(S.me.meet)a.push({k:S.me.phone,by:'You',m:S.me.meet,mine:1});S.friends.forEach(f=>f.status==='accepted'&&f.meet&&a.push({k:f.phone,by:f.name,m:f.meet}));return a}
 function meetUI(){const L2=meetList(),ids=new Set(L2.map(x=>x.k));for(const k in mmk)if(!ids.has(k)){map.removeLayer(mmk[k]);delete mmk[k]}
  L2.forEach(x=>{const ll=[x.m.lat,x.m.lng];if(mmk[x.k])mmk[x.k].setLatLng(ll);else mmk[x.k]=L.marker(ll,{icon:L.divIcon({className:'',iconSize:[30,36],iconAnchor:[7,34],html:FLAG}),zIndexOffset:500}).addTo(map).bindTooltip(x.m.label||'Meet-up point')});
- $('mp').innerHTML=L2.length?L2.map(x=>`<div class="fr"><div><b>${esc(x.m.label||'Meet-up point')}</b><small>Set by ${esc(x.by)}${pos?' · '+fmt(km(pos,x.m))+' from you':''}</small></div><div class="bt"><button class="p" data-a="mgo" data-p="${x.k}">Directions</button><button data-a="msee" data-p="${x.k}">Map</button>${x.mine?'<button data-a="mclr">Clear</button>':''}</div></div>`).join(''):'<p class="mu fine">No meet-up point yet. Set one and your friends will see how far they are from it.</p>'}
-function mapClick(e){if(!picking)return;picking=false;map.getContainer().style.cursor='';const lab=prompt('Name this place','Meet-up point');if(lab===null)return;send({t:'meet',on:true,lat:e.latlng.lat,lng:e.latlng.lng,label:lab.trim()||'Meet-up point'})}
+ $('mp').innerHTML=L2.length?L2.map(x=>`<div class="fr"><div><b>${esc(x.m.label||'Meet-up point')}</b><small>Set by ${esc(x.by)}${pos?' · '+fmt(km(pos,x.m))+' from you':''}</small></div><div class="bt"><button class="p" data-a="mgo" data-p="${x.k}">Directions</button><button data-a="msee" data-p="${x.k}">Map</button>${x.mine?'<button data-a="mclr">Cancel meet-up</button>':''}</div></div>`).join(''):'<p class="mu fine">No meet-up point yet. Set one and your friends will see how far they are from it.</p>'}
+function mapClick(e){if(!picking)return;const pk=picking;picking=false;map.getContainer().style.cursor='';const lab=prompt('Name this place','Meet-up point');if(lab===null)return;const l=lab.trim()||'Meet-up point';if(pk===true)send({t:'meet',on:true,lat:e.latlng.lat,lng:e.latlng.lng,label:l});else send({t:'gmeet',id:pk.slice(2),on:true,lat:e.latlng.lat,lng:e.latlng.lng,label:l})}
 $('mset').onclick=()=>{picking=true;map.getContainer().style.cursor='crosshair';toast('Tap the map where everyone should meet')};
 $('st').onchange=()=>{ST.theme=$('st').value;saveST();applyTheme()};$('sa').onchange=()=>{ST.mins=+$('sa').value;saveST()};
 $('ms').onclick=()=>{const k=Object.keys(TL);ST.map=k[(k.indexOf(ST.map)+1)%k.length];saveST();setTiles()};
 $('mf').onclick=()=>{const p=[];if(pos)p.push([pos.lat,pos.lng]);S.friends.forEach(f=>f.status==='accepted'&&f.loc&&p.push([f.loc.lat,f.loc.lng]));p.length>1?map.fitBounds(p,{padding:[60,60]}):p.length?map.setView(p[0],15):toast('No locations to show yet')};
 $('mm').onclick=()=>pos?map.setView([pos.lat,pos.lng],16):toast('Waiting for your location…');
 $('tm').addEventListener('click',e=>{const b=e.target.closest('[data-k],[data-g]');if(!b)return;
- if(b.dataset.k){const k=b.dataset.k;if(k==='sos'&&!confirm('Send an SOS with your location to all your accepted friends?'))return;send({t:'note',kind:k,lat:pos&&pos.lat,lng:pos&&pos.lng});toast(k==='sos'?'SOS sent to your friends':k==='safe'?'“I’m safe” sent':'“On my way” sent');return}
+ if(b.dataset.k){const k=b.dataset.k;if(k==='sos'&&!confirm('Send an SOS with your location to all your accepted friends?'))return;send({t:'note',kind:k,lat:pos&&pos.lat,lng:pos&&pos.lng});if(k==='sos'){MYSOS=Date.now();try{localStorage.setItem('trk-mysos',MYSOS)}catch(x){}renderLog()}toast(k==='sos'?'SOS sent to your friends':k==='safe'?'“I’m safe” sent':'“On my way” sent');return}
  ({friends:()=>tab('f'),dir:()=>tab('d'),alerts:()=>tab('a'),profile:()=>tab('p'),add:()=>{tab('f');setTimeout(()=>$('fp').focus(),80)},meet:()=>{tab('d');setTimeout(()=>$('mset').scrollIntoView({block:'center'}),80)},full:()=>fullMap(true),share:()=>$('sh').click(),push:()=>{if($('pb').style.display!=='none')$('pbtn').click();else tab('p')}})[b.dataset.g]()});
 let DIP=null;const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();DIP=e;if(!standalone)$('insb').style.display=''});addEventListener('appinstalled',()=>{DIP=null;$('insb').style.display='none';toast('Tracker installed')});
 $('insb').onclick=async()=>{if(!DIP)return;DIP.prompt();try{await DIP.userChoice}catch(e){}DIP=null;$('insb').style.display='none'};
 $('invb').onclick=()=>{const d={title:'Tracker',text:'Join me on Tracker. You only share your location with people you approve. Open the link, then tap Install:',url:location.origin};if(navigator.share)navigator.share(d).catch(()=>{});else{try{navigator.clipboard.writeText(d.text+' '+d.url).then(()=>toast('Invite link copied'),()=>toast(d.url))}catch(e){toast(d.url)}}};
 $('inst').textContent=standalone?'You are using the installed app.':/iphone|ipad|ipod/i.test(navigator.userAgent)?'On iPhone: open the link in Safari, tap Share, then Add to Home Screen.':'On Android: open the link in Chrome, then tap Install app, or use the menu and choose Add to Home screen.';
+let MYSOS=0;try{MYSOS=+localStorage.getItem('trk-mysos')||0}catch(e){}
+const activeSos=()=>LOG.filter(x=>x.k==='sos'&&Date.now()-x.ts<1800000&&!DM[x.ts]&&!LOG.some(y=>y.k==='sosx'&&y.p===x.p&&y.ts>x.ts));
+const mySos=()=>MYSOS&&Date.now()-MYSOS<1800000?'<div class="sosb mine"><b>Your SOS is active</b><div style="font-size:.82rem">Your friends can see it. Tap cancel if you are okay.</div><div class="bt"><button class="p" data-a="sosx">Cancel SOS</button></div></div>':'';
+const gInv=()=>{const a=(S.groups||[]).filter(g=>g.status==='invited');return a.length?'<h3>Group invites</h3>'+a.map(g=>`<div class="fr"><div><b>${esc(g.name)}</b><small>${esc(g.ownerName)} invited you. If you join, group members can see your location while you share.</small></div><div class="bt"><button class="p" data-a="gjoin" data-id="${g.id}">Join</button><button data-a="gleave" data-id="${g.id}">Decline</button></div></div>`).join(''):''};
+function groupsUI(){const gs=(S.groups||[]).filter(g=>g.status==='joined');
+ $('gl').innerHTML=gs.length?gs.map(g=>{const mine=g.owner===S.me.phone,ms=g.members.filter(m=>m.status==='joined'),live=ms.filter(m=>m.loc||(m.phone===S.me.phone&&pos)).length,showing=Object.keys(routes).some(k=>k.startsWith('g:'+g.id+':')),id=g.id;
+  return `<div class="gc"><div class="gh"><b>${esc(g.name)}</b><small>${ms.length} member${ms.length===1?'':'s'} · ${live} sharing now</small></div>
+<div class="gav">${ms.map(m=>`<span class="gm">${avHtml(m.pic,m.name,m.phone,30)}<small>${esc(m.phone===S.me.phone?'You':m.name.split(' ')[0])}</small></span>`).join('')}</div>
+<p class="fine" style="margin:8px 0">${g.meet?'Meet-up: <b>'+esc(g.meet.label)+'</b>':'No meet-up point yet.'}</p>
+<div class="bt" style="justify-content:flex-start">${g.meet?(showing?`<button class="p" data-a="ghideall" data-id="${id}">Hide all directions</button>`:`<button class="p" data-a="gshow" data-id="${id}">Show all directions</button>`):''}
+${mine?`<button data-a="gdest" data-id="${id}">Use my “To” place</button><button data-a="gpick" data-id="${id}">Pick on map</button>${g.meet?`<button data-a="gclr" data-id="${id}">Cancel meet-up</button>`:''}<button data-a="gadd" data-id="${id}">Add members</button>`:''}
+<button data-a="ghide" data-id="${id}" data-on="${g.hid?0:1}">${g.hid?'Unhide me':'Hide me'}</button>
+${mine?`<button class="dng" data-a="gdel" data-id="${id}">Delete group</button>`:`<button data-a="gleave" data-id="${id}">Leave group</button>`}</div></div>`}).join(''):'<p class="mu fine">No groups yet. Create one, invite your friends once, and everyone can see all directions to one meet-up point.</p>'}
+async function showGroup(id){const g=(S.groups||[]).find(x=>x.id===id);if(!g||!g.meet)return;const ms=g.members.filter(m=>m.status==='joined'&&(m.phone===S.me.phone?pos:m.loc));if(!ms.length){toast('No one in this group is sharing a location yet.');return}
+ toast('Showing '+ms.length+' route'+(ms.length>1?'s':'')+'…');for(const m of ms){await route('g:'+id+':'+m.phone,false);await wait(350)}
+ const ls=Object.keys(routes).filter(k=>k.startsWith('g:'+id+':')&&routes[k].layer).map(k=>routes[k].layer);if(ls.length)map.fitBounds(L.featureGroup(ls).getBounds(),{padding:[40,40]});groupsUI()}
+function clearGroup(id){Object.keys(routes).filter(k=>k.startsWith('g:'+id+':')).forEach(k=>clearRoute(k));groupsUI()}
+let GMID=null;
+function openGM(id){GMID=id;const acc=S.friends.filter(f=>f.status==='accepted'),g=id&&(S.groups||[]).find(x=>x.id===id),taken=new Set(g?g.members.map(m=>m.phone):[]),o=acc.filter(f=>!taken.has(f.phone));
+ $('gmt').textContent=id?'Add members':'Create a group';$('gmn').style.display=id?'none':'';$('gmok').textContent=id?'Invite':'Create and invite';
+ $('gfl').innerHTML=o.length?o.map(f=>`<label class="gf"><input type="checkbox" value="${f.phone}">${avHtml(f.pic,f.name,f.phone,28)}<span>${esc(f.name)}</span></label>`).join(''):'<p class="mu fine">No friends to add yet. Add and connect with friends first.</p>';$('gm').hidden=false}
+$('gnew').onclick=()=>openGM(null);$('gmx').onclick=()=>{$('gm').hidden=true};
+$('gmok').onclick=()=>{const m=[...$('gfl').querySelectorAll('input:checked')].map(x=>x.value);if(!GMID){const n=$('gname').value.trim();if(!n){toast('Give the group a name');return}send({t:'gcreate',name:n,members:m});$('gname').value=''}else{if(!m.length){toast('Pick at least one friend');return}send({t:'gadd',id:GMID,members:m})}$('gm').hidden=true;toast(m.length?'Invites sent':'Group created')};
 const greet=()=>{const h=new Date().getHours();return h<12?'Magandang umaga':h<18?'Magandang hapon':'Magandang gabi'};
 const ago2=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'};
 function dash(){if(!S.me||!$('gr'))return;const acc=S.friends.filter(f=>f.status==='accepted'),live=acc.filter(f=>f.loc).length,nr=Object.keys(routes).length,day=LOG.filter(x=>Date.now()-x.ts<864e5).length,mt=meetList()[0];
@@ -335,22 +366,33 @@ function dash(){if(!S.me||!$('gr'))return;const acc=S.friends.filter(f=>f.status
  $('rg').innerHTML=`<svg viewBox="0 0 44 44" width="56" height="56"><circle cx="22" cy="22" r="18" fill="none" stroke="var(--ln)" stroke-width="5"/><circle cx="22" cy="22" r="18" fill="none" stroke="var(--pin)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(113*done/ck.length).toFixed(1)} 113" transform="rotate(-90 22 22)"/></svg><b>${done}/${ck.length}</b>`;
  const st=(g,n,l,s)=>`<button class="st" data-g="${g}"><b>${n}</b><span>${l}</span><small>${s}</small></button>`;
  $('stats').innerHTML=st('friends',live+'/'+acc.length,'Friends sharing',live?'on the map now':'none on the map')+st('dir',nr,'Active routes',nr?'tap to manage':'none yet')+st('alerts',day,'Alerts today','last 24 hours')+st('meet',mt?'1':'0','Meet-up',mt?esc(mt.m.label||'Meet-up point'):'tap to set one');
- const kc={sos:'#C4262E',safe:'#0E9F6E',omw:'#2B6BFF'};
+ const kc={sos:'#C4262E',safe:'#0E9F6E',omw:'#2B6BFF',sosx:'#0E9F6E',meetx:'#E8552F',gmeet:'#2B6BFF',gmeetx:'#E8552F',ginv:'#7B3FD1'};
  $('rec').innerHTML=LOG.length?LOG.slice(0,4).map(x=>`<div class="ra"><i style="background:${kc[x.k]||'#999'}"></i><div><b>${esc(x.m)}</b><small>${ago2(x.ts)}</small></div></div>`).join(''):'<p class="mu fine">Nothing yet. SOS, “I’m safe” and “On my way” messages from friends will show up here.</p>';
  $('chkw').innerHTML=done<ck.length?'<h3>Get set up</h3>'+ck.map(x=>`<button class="ck${x.ok?' ok':''}" ${x.ok?'disabled':`data-g="${x.g}"`}><i>${x.ok?'✓':''}</i><span>${x.t}</span></button>`).join(''):''}
-const NK={sos:'sent an SOS and needs help',safe:'is safe',omw:'is on the way'};
-function gotNote(d){const m=d.from+' '+NK[d.kind];LOG.unshift({m,k:d.kind,ts:d.ts,p:d.phone,loc:d.loc});LOG.length=Math.min(LOG.length,30);try{localStorage.setItem('trk-log',JSON.stringify(LOG))}catch(e){}
+const NK={sos:'sent an SOS and needs help',safe:'is safe',omw:'is on the way',sosx:'cancelled the SOS. They are okay'};
+function noteMsg(d){return d.kind==='meetx'?d.from+' cancelled the meet-up point “'+d.label+'”':d.kind==='gmeet'?d.from+' set a meet-up point “'+d.label+'” for '+d.g:d.kind==='gmeetx'?d.from+' cancelled the meet-up point for '+d.g:d.kind==='ginv'?d.from+' invited you to the group “'+d.g+'”':d.from+' '+NK[d.kind]}
+function gotNote(d){const m=noteMsg(d);LOG.unshift({m,k:d.kind,ts:d.ts,p:d.phone,loc:d.loc});LOG.length=Math.min(LOG.length,30);try{localStorage.setItem('trk-log',JSON.stringify(LOG))}catch(e){}
  toast(m);try{navigator.vibrate&&navigator.vibrate(d.kind==='sos'?[400,150,400,150,400]:[200])}catch(e){}try{if(!PUSHON&&'Notification' in window&&Notification.permission==='granted')new Notification('Tracker',{body:m})}catch(e){}if(curTab!=='a'){UN++;badge()}renderLog()}
 function renderLog(){const ln=x=>x.loc?`<button data-a="loc" data-lat="${x.loc.lat}" data-lng="${x.loc.lng}">Show on map</button>`:'';
  $('al').innerHTML=LOG.length?LOG.map(x=>`<div class="fr"><div><b>${esc(x.m)}</b><small>${new Date(x.ts).toLocaleString([],{dateStyle:'medium',timeStyle:'short'})}</small></div>${ln(x)}</div>`).join(''):'<p class="mu">No alerts yet. SOS, “I’m safe” and “On my way” messages from your friends show up here.</p>';
- $('sosb').innerHTML=LOG.filter(x=>x.k==='sos'&&Date.now()-x.ts<1800000&&!DM[x.ts]).map(x=>`<div class="sosb"><b>${esc(x.m)}</b><div class="bt">${ln(x)}<button data-a="dis" data-ts="${x.ts}">Dismiss</button></div></div>`).join('');fullInfo();dash()}
+ $('sosb').innerHTML=mySos()+activeSos().map(x=>`<div class="sosb"><b>${esc(x.m)}</b><div class="bt">${ln(x)}<button data-a="dis" data-ts="${x.ts}">Dismiss</button></div></div>`).join('');fullInfo();dash()}
 
 $('sh').onclick=()=>{askNotif();if(!S.me)return;if(!S.me.sharing&&!pos&&!geoErr)toast('Waiting for your location…');send({t:'share',on:!S.me.sharing,mins:ST.mins})};
 $('fa').onclick=()=>{const v=$('fp').value.trim();if(!v)return toast('Enter your friend’s number');send({t:'request',phone:v});$('fp').value='';toast('Request sent')};
 $('side').addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)return;e={target:el};const a=e.target.dataset.a,p=e.target.dataset.p;if(!a)return;
  if(a==='go'){startCompass();askNotif();route(p)}else if(a==='see'){const f=S.friends.find(x=>x.phone===p);if(f&&f.loc)map.setView([f.loc.lat,f.loc.lng],16)}
- else if(a==='mgo'){startCompass();route('m:'+p)}else if(a==='rclr')clearRoute(p);else if(a==='dpick')pickDest(+e.target.dataset.i);else if(a==='dshare'){if(DEST){send({t:'meet',on:true,lat:DEST.loc.lat,lng:DEST.loc.lng,label:DEST.name});toast('Shared with your friends as a meet-up point')}}else if(a==='mclr')send({t:'meet',on:false});
+ else if(a==='mgo'){startCompass();route(p[0]==='G'?'gm:'+p.slice(1):'m:'+p)}else if(a==='rclr')clearRoute(p);else if(a==='dpick')pickDest(+e.target.dataset.i);else if(a==='dshare'){if(DEST){send({t:'meet',on:true,lat:DEST.loc.lat,lng:DEST.loc.lng,label:DEST.name});toast('Shared with your friends as a meet-up point')}}else if(a==='mclr')send({t:'meet',on:false});
  else if(a==='msee'){const o=meetList().find(x=>x.k===p);if(o)map.setView([o.m.lat,o.m.lng],16)}
+ else if(a==='sosx'){send({t:'note',kind:'sosx'});MYSOS=0;try{localStorage.removeItem('trk-mysos')}catch(x){}renderLog();toast('SOS cancelled. Your friends were told you are okay.')}
+ else if(a==='gjoin')send({t:'gjoin',id:e.target.dataset.id});
+ else if(a==='gleave'){if(confirm('Leave this group?')){clearGroup(e.target.dataset.id);send({t:'gleave',id:e.target.dataset.id})}}
+ else if(a==='gdel'){if(confirm('Delete this group for everyone?')){clearGroup(e.target.dataset.id);send({t:'gdel',id:e.target.dataset.id})}}
+ else if(a==='gshow')showGroup(e.target.dataset.id);else if(a==='ghideall')clearGroup(e.target.dataset.id);
+ else if(a==='gdest'){if(!DEST){toast('First search a place in Directions (the To box), then tap this again.');tab('d');return}send({t:'gmeet',id:e.target.dataset.id,on:true,lat:DEST.loc.lat,lng:DEST.loc.lng,label:DEST.name})}
+ else if(a==='gpick'){picking='g:'+e.target.dataset.id;map.getContainer().style.cursor='crosshair';toast('Tap the map where the group should meet');fullMap(true)}
+ else if(a==='gclr'){send({t:'gmeet',id:e.target.dataset.id,on:false});clearGroup(e.target.dataset.id)}
+ else if(a==='gadd')openGM(e.target.dataset.id);
+ else if(a==='ghide')send({t:'ghide',id:e.target.dataset.id,on:e.target.dataset.on==='1'});
  else if(a==='hide')send({t:'hide',phone:p,on:e.target.dataset.on==='1'});
  else if(a==='loc'){map.setView([+e.target.dataset.lat,+e.target.dataset.lng],16);L.circleMarker([+e.target.dataset.lat,+e.target.dataset.lng],{radius:12,color:'#C4262E',fillOpacity:.4}).addTo(map)}
  else if(a==='dis'){DM[e.target.dataset.ts]=1;renderLog()}
