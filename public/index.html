@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Tracker</title>
 <link rel="manifest" href="manifest.json"><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="theme-color" content="#0B3C5D"><link rel="icon" href="icon.svg">
-<link rel="stylesheet" href="/lib/maplibre-gl.css">
+<link rel="stylesheet" href="/lib/leaflet.css">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#F2F8FA;--pn:#fff;--ink:#0B3C5D;--mu:#4F6B7F;--ln:#D5E6EC;--pin:#FF9F1C;--pi:#3A2300;--live:#19C6B4;--li:#04302B;--bad:#C4262E;--sf:#E6F2F5}
@@ -117,13 +117,19 @@ details{background:var(--sf);border-radius:12px;padding:10px 12px;margin-bottom:
 .gfl{max-height:230px;overflow:auto;margin:10px 0}.gf{display:flex;align-items:center;gap:10px;padding:8px;border-radius:10px;font-weight:400;margin:0}.gf input{width:auto}.gf:hover{background:var(--sf)}
 .gc{background:var(--sf);border-radius:16px;padding:14px;margin-bottom:10px}.gh b{font-size:1rem}.gav{display:flex;gap:10px;overflow-x:auto;margin-top:10px}.gm{display:flex;flex-direction:column;align-items:center;gap:2px}.gm small{font-size:.65rem}
 #rt{max-height:38vh;overflow:auto}.sosb.mine{border-color:var(--a3);background:color-mix(in srgb,var(--a3) 14%,transparent)}
-.mrw{display:flex;gap:8px;justify-content:flex-end}.mrw button{width:44px;height:38px;padding:0;display:grid;place-items:center}.mrw svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#mh[aria-pressed=true]{background:var(--pin);color:var(--pi);border-color:var(--pin)}.maplibregl-ctrl-top-left{margin-top:4px}
+
+.seg{display:flex;gap:4px;background:var(--sf);border-radius:12px;padding:4px;margin-bottom:6px}.seg button{flex:1;border:0;border-radius:9px;padding:9px;position:relative}.seg button[aria-pressed="true"]{background:var(--pn);box-shadow:0 1px 4px #0F2A4326}
+.nb2{position:absolute;top:2px;right:10px;min-width:16px;height:16px;border-radius:8px;background:var(--bad);color:#fff;font-style:normal;font-size:.65rem;line-height:16px;text-align:center;padding:0 4px}
+.inv2{background:var(--sf);border-radius:14px;padding:12px 14px;margin-top:12px}.inv2 p{margin:4px 0 10px}#jinv{margin:10px 0 0;font-weight:600}
+.wide{width:100%}.gc{padding:16px}.gh small{display:block}.gav{gap:12px}.gm .av{box-shadow:0 0 0 2px var(--pn),0 0 0 4px var(--ln)}.gm.on .av{box-shadow:0 0 0 2px var(--pn),0 0 0 4px var(--live)}
+.gmt{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:12px 0 10px;padding:10px 12px;border-radius:12px;background:var(--pn)}.gmt span{font-size:.75rem;color:var(--mu);text-transform:uppercase;letter-spacing:.06em}.gmt b{font-size:.9rem;text-align:right}
+.more{background:var(--pn);margin:10px 0 0}.more summary{font-size:.85rem}.gav{padding:4px 6px 2px}
 </style>
 </head><body>
 <div id="join"><div class="hp" aria-hidden="true"><i></i><i></i><svg viewBox="0 0 24 24" width="44" height="44"><path d="M12 2c-4 0-7 3-7 7 0 5.2 7 13 7 13s7-7.8 7-13c0-4-3-7-7-7zm0 9.5a2.5 2.5 0 110-5 2.5 2.5 0 010 5z" fill="var(--pin)"/></svg></div>
 <div class="jw"><div class="jc"><div class="lg">Tracker</div><h1>A little one shall become <span class="gt">a thousand.</span></h1><p class="vs">“And a small one a strong nation: I the LORD will hasten it in his time.” <b>Isaiah 60:22</b></p><p>Tracker lets you share your live location with the people you trust. You decide who sees you, and you can stop any time.</p>
 <ul class="ft"><li><b>You choose who sees you.</b> No one appears until they accept your request.</li><li><b>Directions and a live arrow</b> lead you straight to your friend.</li><li><b>SOS and “I’m safe” alerts</b> reach everyone you trust in one tap.</li></ul></div>
-<div class="c"><h2 id="jt">Create your profile</h2>
+<div class="c"><h2 id="jt">Create your profile</h2><div id="jinv" class="inv2" style="display:none"></div>
 <div id="nmw"><label for="nm">Your name</label><input id="nm" maxlength="30" autocomplete="name"></div>
 <label for="ph">Your mobile number</label><input id="ph" inputmode="tel" placeholder="09XXXXXXXXX" autocomplete="tel">
 <div id="rcw" style="display:none"><label for="rc">Recovery code</label><input id="rc" placeholder="XXXXX-XXXXX" autocomplete="off"></div>
@@ -143,9 +149,11 @@ details{background:var(--sf);border-radius:12px;padding:10px 12px;margin-bottom:
 <h3>Recent activity</h3><div id="rec"></div>
 <div id="chkw"></div>
 <h3>Share Tracker</h3><div id="inv"><b>Invite your barkada</b><p class="fine" style="margin:4px 0 10px">Send the link. Your friend opens it and taps Install, no app store needed.</p><div class="add"><button class="p" id="invb" style="flex:1">Invite friends</button><button id="insb" style="display:none">Install app</button></div><p class="fine" id="inst" style="margin:10px 0 0"></p></div></div>
-<div id="tf" style="display:none"><h3>Groups</h3><div id="gl"></div><button id="gnew" style="margin-top:6px">Create a group</button>
-<h3>Add a friend</h3><div class="add"><input id="fp" inputmode="tel" placeholder="Friend’s number, 09XXXXXXXXX" aria-label="Friend’s number"><button class="p" id="fa">Send request</button></div>
+<div id="tf" style="display:none"><div class="seg" id="sg"><button data-s="f" aria-pressed="true">Friends</button><button data-s="g" aria-pressed="false">Groups<i id="gb" class="nb2" style="display:none"></i></button></div>
+<div id="sf"><h3>Add a friend</h3><div class="add"><input id="fp" inputmode="tel" placeholder="Friend’s number, 09XXXXXXXXX" aria-label="Friend’s number"><button class="p" id="fa">Send request</button></div>
+<div id="invc" class="inv2"><b>Invite with a link</b><p class="fine">Anyone who opens your link becomes your friend, with no typing of numbers. Share it only with people you trust.</p><div class="add"><button class="p" id="invs" style="flex:1">Share my invite link</button><button id="invn">New link</button></div></div>
 <h3>Friends</h3><div id="fl"></div><div id="pend"></div></div>
+<div id="sgv" style="display:none"><div id="gl"></div><button id="gnew" class="p wide" style="margin-top:8px">Create a group</button></div></div>
 <div id="td" style="display:none"><h3>Get directions</h3><div id="dr"><label for="dfrom">From</label><input id="dfrom" placeholder="My location (leave empty)" autocomplete="off"><label for="dto">To</label><input id="dto" placeholder="e.g. SM City Iloilo, Iloilo City" autocomplete="off"><div class="add" style="margin-top:10px"><button class="p" id="dgo" style="flex:1">Show directions</button><button id="dclr">Clear</button></div><div id="dres"></div></div>
 <h3>Meet-up point</h3><div id="mp"></div><button id="mset" style="margin-top:8px">Set a meet-up point</button>
 </div>
@@ -156,8 +164,8 @@ details{background:var(--sf);border-radius:12px;padding:10px 12px;margin-bottom:
 <label for="sa">Auto-stop sharing</label><select id="sa"><option value="0">Never, I’ll stop it myself</option><option value="60">After 1 hour</option><option value="480">After 8 hours</option></select>
 <h3>Account</h3><p class="fine">Deleting removes your profile, photo and all friend links from our server.</p><button class="dng" id="de">Delete my account</button>
 <h3>Help and legal</h3>
-<details><summary>How does Tracker work?</summary><p>Add a friend’s mobile number. They get a request and must accept it. Once they accept and turn on sharing, you see them on the map. Either of you can stop at any time with End connection, Hide me, or by turning sharing off.</p></details>
-<details><summary>Who can see my location?</summary><p>Only friends you accepted, and only while sharing is on. Use Hide me to hide from one friend, or Auto-stop in Settings to switch sharing off after 1 or 8 hours. SOS sends your location once to your accepted friends, even if sharing is off.</p></details>
+<details><summary>How does Tracker work?</summary><p>Add a friend’s mobile number. They get a request and must accept it. Once they accept and turn on sharing, you see them on the map. Either of you can stop at any time with End connection or by turning sharing off.</p></details>
+<details><summary>Who can see my location?</summary><p>Only friends you accepted, and only while sharing is on. Use Auto-stop in Settings to switch sharing off after 1 or 8 hours. Group members also see your location while you are in a group, so leave the group to stop that. SOS sends your location once to your accepted friends, even if sharing is off.</p></details>
 <details><summary>What if I lose my phone or clear my browser?</summary><p>Sign in again with your number and the recovery code shown when you registered. Keep that code somewhere safe. It is shown only once.</p></details>
 <details><summary>Privacy Policy</summary><p><b>What we keep:</b> your name, mobile number, optional photo and “about me”, your friend links, a notification address for SOS alerts (if you turn them on), and a meet-up point if you set one. Your latest location is held only while sharing is on and is not written to our database.</p><p><b>Who else is involved:</b> maps and search come from OpenStreetMap, CARTO, OSRM and optionally Esri, so those services can see your device’s IP address and the places you search for. Hosting is by Render and Neon, and an SMS provider if code checks are enabled.</p><p><b>Your control:</b> you can delete your account in Profile at any time, which removes your profile and all friend links. Do not use Tracker to follow someone who has not agreed.</p></details>
 <details><summary>Terms of Use</summary><p>Use Tracker only with people who have agreed to share their location with you. Do not use it to stalk, harass or endanger anyone. Do not rely on Tracker as your only way to get emergency help. In an emergency, call your local emergency number. Tracker is provided as is, and locations and routes may be late or inaccurate.</p></details>
@@ -165,23 +173,22 @@ details{background:var(--sf);border-radius:12px;padding:10px 12px;margin-bottom:
 <p class="fine" style="margin-top:24px">Map data © OpenStreetMap contributors. Directions by OSRM.</p></div>
 <nav id="tb" aria-label="Main">
 <button data-t="m" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 1114 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span>Home</span></button>
-<button data-t="f" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.5 0 4.5 2 4.5 4.5"/></svg><span>Friends</span><i id="fb" class="nb" style="display:none"></i></button>
+<button data-t="f" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.5 0 4.5 2 4.5 4.5"/></svg><span>People</span><i id="fb" class="nb" style="display:none"></i></button>
 <button data-t="d" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8z"/></svg><span>Directions</span></button>
 <button data-t="a" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 1112 0v5l1.5 2h-15z"/><path d="M10 21h4"/></svg><span>Alerts</span><i id="nb" class="nb" style="display:none"></i></button>
 <button data-t="p" aria-pressed="false"><span id="navav" class="navav"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg></span><span>Profile</span></button>
 </nav></div>
 <div id="mapw"><div id="map"></div><div id="fs"></div>
-<div id="mc"><button id="mx">Full screen</button><button id="mh" aria-pressed="false">Heading up</button><div class="mrw"><button id="mrl" aria-label="Rotate map left"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 109-9 9.75 9.75 0 00-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button><button id="mrr" aria-label="Rotate map right"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 11-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg></button></div><button id="ms">Map: Street</button><button id="mf">Fit all</button><button id="mm">My location</button></div></div></div>
+<div id="mc"><button id="mx">Full screen</button><button id="ms">Map: Street</button><button id="mf">Fit all</button><button id="mm">My location</button></div></div></div>
 <div id="cd" hidden><div class="mb"><h2>Save your recovery code</h2><p>You need this code and your number to sign in on a new phone or after clearing your browser. It is shown only once.</p><div class="code" id="cdv"></div><div class="rowc"><button id="cdc">Copy code</button><button class="p" id="cdx">I saved it</button></div></div></div>
-<div id="gm" hidden><div class="mb"><h2 id="gmt">Create a group</h2><div id="gmn"><label for="gname">Group name</label><input id="gname" maxlength="30" placeholder="e.g. Barkada Iloilo"></div><p class="fine">Pick friends to invite. They must accept first. Joined members can see each other’s location while they are sharing, even if they are not friends with each other.</p><div id="gfl" class="gfl"></div><div class="rowc"><button id="gmx">Cancel</button><button class="p" id="gmok">Create and invite</button></div></div></div>
+<div id="gm" hidden><div class="mb"><h2 id="gmt">Create a group</h2><div id="gmn"><label for="gname">Group name</label><input id="gname" maxlength="30" placeholder="e.g. Barkada Iloilo"></div><p class="fine">Optional: invite friends now. You can also share the group link with anyone. Members can see each other’s location while they are in the group, even if they are not friends.</p><div id="gfl" class="gfl"></div><div class="rowc"><button id="gmx">Cancel</button><button class="p" id="gmok">Create and invite</button></div></div></div>
 <div id="toast" role="status"></div>
-<script src="/lib/maplibre-gl.js"></script>
-<script src="/lib/map-shim.js"></script>
+<script src="/lib/leaflet.js"></script>
 <script>
 const $=i=>document.getElementById(i);
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let tok=null;try{tok=localStorage.getItem('trk-token')}catch(e){}
-let ws,S={me:null,friends:[]},pos=null,map,meM,mk={},places={},lastSend=0,geoErr='',retry=1000,wasOn=false,routeL=null,routeFor=null,lastRoute=0;
+let ws,S={me:null,friends:[]},pos=null,map,meM,mk={},places={},lastSend=0,geoErr='',retry=1000,wasOn=false,wasGrp=false,routeL=null,routeFor=null,lastRoute=0;
 function toast(m){const t=$('toast');t.textContent=m;t.className='s';clearTimeout(toast.t);toast.t=setTimeout(()=>t.className='',2600)}
 const send=o=>ws&&ws.readyState===1&&ws.send(JSON.stringify(o));
 const lp=()=>{try{return JSON.parse(localStorage.getItem('trk-prof'))}catch(e){return null}},sp=o=>{try{localStorage.setItem('trk-prof',JSON.stringify(o))}catch(e){}};
@@ -189,18 +196,11 @@ let restore=null,newPic=null,login=false,LOG=[],DM={};try{LOG=JSON.parse(localSt
 let ST={theme:'auto',mins:0,map:'street'};try{Object.assign(ST,JSON.parse(localStorage.getItem('trk-set')))}catch(e){}
 const saveST=()=>{try{localStorage.setItem('trk-set',JSON.stringify(ST))}catch(e){}};
 const TL={street:['https://tile.openstreetmap.org/{z}/{x}/{y}.png','© OpenStreetMap',19,'Street'],clean:[null,'© OpenStreetMap © CARTO',20,'Clean'],terrain:['https://tile.opentopomap.org/{z}/{x}/{y}.png','© OpenStreetMap © OpenTopoMap',17,'Terrain']};
-function addRaster(m,id,tiles,att,maxz,before){if(!m.getSource(id))m.addSource(id,{type:'raster',tiles:tiles,tileSize:256,maxzoom:maxz,attribution:att});if(!m.getLayer(id))m.addLayer({id:id,type:'raster',source:id,layout:{visibility:'none'}},before)}
-const abc=(f,e)=>['a','b','c'].map(s=>f.replace('{s}',s));
-function setTiles(){if(!map)return;map.whenReady(()=>{const m=map._ml,dk=document.documentElement.dataset.theme==='dark';
- addRaster(m,'street',['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],'© OpenStreetMap',19);
- addRaster(m,'cleanL',abc('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png'),'© OpenStreetMap © CARTO',20);
- addRaster(m,'cleanD',abc('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png'),'© OpenStreetMap © CARTO',20);
- addRaster(m,'terrain',abc('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png'),'© OpenStreetMap © OpenTopoMap',17);
- addRaster(m,'labels',abc('https://{s}.basemaps.cartocdn.com/dark_only_labels/{z}/{x}/{y}.png'),'© OpenStreetMap © CARTO',20);
- if(TL.sat)addRaster(m,'sat',[TL.sat[0]],TL.sat[1],18,'labels');
- const d=TL[ST.map]||TL.street,on=ST.map==='clean'?(dk?'cleanD':'cleanL'):(ST.map==='sat'&&TL.sat)?'sat':ST.map==='terrain'?'terrain':'street';
- ['street','cleanL','cleanD','terrain','sat'].forEach(id=>m.getLayer(id)&&m.setLayoutProperty(id,'visibility',id===on?'visible':'none'));m.setLayoutProperty('labels','visibility',on==='sat'?'visible':'none');
- $('ms').textContent='Map: '+(on==='street'&&ST.map==='sat'?'Street':d[3])})}
+let tl=null,tl2=null;
+function setTiles(){if(!map)return;if(tl)map.removeLayer(tl);if(tl2){map.removeLayer(tl2);tl2=null}const d=TL[ST.map]||TL.street,dk=document.documentElement.dataset.theme==='dark';
+ tl=L.tileLayer(d[0]||'https://{s}.basemaps.cartocdn.com/'+(dk?'dark_all':'light_all')+'/{z}/{x}/{y}{r}.png',{maxZoom:d[2],maxNativeZoom:d[4],attribution:d[1],subdomains:'abc'}).addTo(map);
+ if(TL.sat&&d===TL.sat)tl2=L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_only_labels/{z}/{x}/{y}{r}.png',{maxZoom:20,subdomains:'abc',zIndex:5,attribution:'© OpenStreetMap © CARTO'}).addTo(map);
+ $('ms').textContent='Map: '+d[3]}
 const themeNow=()=>ST.theme==='auto'?(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'):ST.theme;
 function applyTheme(){document.documentElement.dataset.theme=themeNow();setTiles()}
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>ST.theme==='auto'&&applyTheme());document.documentElement.dataset.theme=themeNow();
@@ -224,21 +224,21 @@ function recover(){const pr=lp(),bail=()=>{try{localStorage.removeItem('trk-toke
  fetch('/api/register',{method:'POST',body:JSON.stringify({name:pr.name,phone:pr.phone})}).then(r=>r.json()).then(d=>{if(!d.token)throw 0;tok=d.token;try{localStorage.setItem('trk-token',tok)}catch(e){}restore=pr;connect();toast('Your account was restored. Please re-add your friends.')}).catch(bail)}
 function connect(){ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/?token='+tok);
  ws.onopen=()=>{retry=1000;$('cs').className='cs on'};
- ws.onmessage=e=>{const d=JSON.parse(e.data);if(d.t==='err')return toast(d.msg);if(d.t==='note')return gotNote(d);if(d.t!=='state')return;S=d;if(!pushed){pushed=true;setTimeout(pushInit,800)}if(restore){send({t:'profile',name:restore.name,about:restore.about||'',pic:restore.pic||''});restore=null}else sp({name:S.me.name,phone:S.me.phone,about:S.me.about,pic:S.me.pic});if(S.me.sharing&&!wasOn){lastSend=0;sendLoc()}wasOn=S.me.sharing;render()};
+ ws.onmessage=e=>{const d=JSON.parse(e.data);if(d.t==='err')return toast(d.msg);if(d.t==='note')return gotNote(d);if(d.t!=='state')return;S=d;applyPend();if(!pushed){pushed=true;setTimeout(pushInit,800)}if(restore){send({t:'profile',name:restore.name,about:restore.about||'',pic:restore.pic||''});restore=null}else sp({name:S.me.name,phone:S.me.phone,about:S.me.about,pic:S.me.pic});{const hg=hasGroup();if((S.me.sharing&&!wasOn)||(hg&&!wasGrp)){lastSend=0;sendLoc()}wasOn=S.me.sharing;wasGrp=hg}render()};
  ws.onclose=ev=>{$('cs').className='cs';if(ev.code===4003)return wipe();if(ev.code===4001)return recover();$('sht').textContent='Reconnecting…';const again=()=>setTimeout(connect,retry=Math.min(retry*2,10000));
   fetch('/api/check?token='+tok).then(r=>r.status===401?recover():again()).catch(again)}}
-function updateMe(){if(!meM){meM=L.marker([pos.lat,pos.lng],{icon:meIcon(),zIndexOffset:1000}).addTo(map);map.setView([pos.lat,pos.lng],15)}else meM.setLatLng([pos.lat,pos.lng]);if(headUp)map._ml.easeTo({center:[pos.lng,pos.lat],duration:400})}
+function updateMe(){if(!meM){meM=L.marker([pos.lat,pos.lng],{icon:meIcon(),zIndexOffset:1000}).addTo(map);map.setView([pos.lat,pos.lng],15)}else meM.setLatLng([pos.lat,pos.lng])}
 function nativeGeo(){const C=window.Capacitor;if(!C||!C.isNativePlatform||!C.isNativePlatform())return false;
  Promise.resolve().then(()=>C.registerPlugin('LocalNotifications').requestPermissions()).catch(()=>{});
  C.registerPlugin('BackgroundGeolocation').addWatcher({backgroundMessage:'Tracker is sharing your location with friends you approved.',backgroundTitle:'Tracker is on',requestPermissions:true,stale:false,distanceFilter:15},(l,er)=>{
   if(er){geoErr=er.code==='NOT_AUTHORIZED'?'Allow location “All the time” for Tracker in your phone settings.':'Can’t find your location right now.';render();return}
   geoErr='';pos={lat:l.latitude,lng:l.longitude};updateMe();
-  if(S.me&&S.me.sharing&&Date.now()-lastSend>4000){lastSend=Date.now();fetch('/api/loc',{method:'POST',body:JSON.stringify({token:tok,lat:pos.lat,lng:pos.lng})}).catch(()=>{})}render()}).catch(()=>{});return true}
+  if(S.me&&(S.me.sharing||hasGroup())&&Date.now()-lastSend>4000){lastSend=Date.now();fetch('/api/loc',{method:'POST',body:JSON.stringify({token:tok,lat:pos.lat,lng:pos.lng})}).catch(()=>{})}render()}).catch(()=>{});return true}
 function geo(){if(!navigator.geolocation){geoErr='This browser can’t share location.';return}
  navigator.geolocation.watchPosition(p=>{geoErr='';pos={lat:p.coords.latitude,lng:p.coords.longitude};
   updateMe();
   sendLoc();render()},er=>{geoErr=er.code===1?'Location is blocked. Allow it in your browser settings to use Tracker.':'Can’t find your location right now.';render()},{enableHighAccuracy:true,maximumAge:5000})}
-function sendLoc(){if(S.me&&S.me.sharing&&pos&&Date.now()-lastSend>4000){send({t:'loc',lat:pos.lat,lng:pos.lng});lastSend=Date.now()}}
+function sendLoc(){if(S.me&&(S.me.sharing||hasGroup())&&pos&&Date.now()-lastSend>4000){send({t:'loc',lat:pos.lat,lng:pos.lng});lastSend=Date.now()}}
 const km=(a,b)=>{const r=x=>x*Math.PI/180,h=Math.sin(r(b.lat-a.lat)/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(r(b.lng-a.lng)/2)**2;return 12742*Math.asin(Math.sqrt(h))};
 const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'updated just now':m<60?'last updated '+m+' min ago':'last updated '+Math.round(m/60)+' h ago'};
 const fmt=k=>k<1?Math.round(k*1000)+' m':k.toFixed(1)+' km';
@@ -248,10 +248,10 @@ async function place(f){const c=places[f.phone];if(c&&(Date.now()-c.t<30000||km(
   const n=[a.suburb||a.village||a.neighbourhood||a.quarter,a.city||a.town||a.municipality||a.county,a.state].filter(Boolean).join(', ');places[f.phone].name=n||d.display_name;render()}catch(e){}}
 function render(){if(!S.me)return;const fr=S.friends,inc=fr.filter(f=>f.status==='incoming'),acc=fr.filter(f=>f.status==='accepted'),out=fr.filter(f=>f.status==='outgoing'),on=S.me.sharing;
  $('hi').textContent=S.me.name;$('av').innerHTML=avHtml(S.me.pic,S.me.name,S.me.phone,52);$('navav').innerHTML=avHtml(S.me.pic,S.me.name,S.me.phone,24);if(newPic===null)$('avb').innerHTML=avHtml(S.me.pic,S.me.name,S.me.phone,96);if(meM&&meM._pc!==(S.me.pic||'')){meM.setIcon(meIcon());meM._pc=S.me.pic||''}$('sh').className=on?'on':'';$('sht').textContent=on?'You’re sharing your location':'Location sharing is off';
- $('shs').textContent=geoErr||(on?'Visible to '+acc.length+' accepted friend'+(acc.length===1?'':'s')+'. Tap to stop.'+(S.me.until?' Auto-stops in '+Math.max(1,Math.round((S.me.until-Date.now())/60000))+' min.':''):'No one can see where you are. Tap to share with friends you accepted.');
+ $('shs').textContent=geoErr||(on?'Visible to '+acc.length+' accepted friend'+(acc.length===1?'':'s')+'. Tap to stop.'+(S.me.until?' Auto-stops in '+Math.max(1,Math.round((S.me.until-Date.now())/60000))+' min.':''):(hasGroup()?'Only your group members can see you. Tap to also share with friends you accepted.':'No one can see where you are. Tap to share with friends you accepted.'));
  {const nI=inc.length+(S.groups||[]).filter(g=>g.status==='invited').length;$('fb').textContent=nI||'';$('fb').style.display=nI?'':'none'}$('inc').innerHTML=gInv()+(inc.length?'<h3>Requests</h3>'+inc.map(f=>`<div class="fr"><div><b>${esc(f.name)}</b><small>${esc(f.phone)} wants to see your location</small></div><div class="bt"><button class="p" data-a="accept" data-p="${f.phone}">Accept</button><button data-a="decline" data-p="${f.phone}">Decline</button><button data-a="block" data-p="${f.phone}">Block</button></div></div>`).join(''):'');
  $('fl').innerHTML=acc.length?acc.map(f=>{if(f.loc)place(f);const d=f.loc&&pos?km(pos,f.loc):null,pl=places[f.phone]&&places[f.phone].name;
-  return `<div class="fr"><div style="display:flex;gap:10px;align-items:center;min-width:0">${avHtml(f.pic,f.name,f.phone,42)}<div><b>${esc(f.name)}</b>${f.about?'<small>'+esc(f.about)+'</small>':''}<small>${f.loc?esc(pl||'Finding the place…')+(d!=null?' · '+fmt(d)+' away':'')+(f.loc.ts?' · '+ago(f.loc.ts):''):(f.sharing?'Waiting for location…':'Not sharing right now')}</small></div></div><div class="bt"><button class="p" data-a="go" data-p="${f.phone}" ${f.loc&&pos?'':'disabled'}>Directions</button><button data-a="see" data-p="${f.phone}" ${f.loc?'':'disabled'}>Map</button><button data-a="hide" data-p="${f.phone}" data-on="${f.hid?0:1}">${f.hid?'Unhide me':'Hide me'}</button><button data-a="remove" data-p="${f.phone}">End connection</button></div></div>`}).join(''):'<p class="mu">No friends yet. Add a friend’s number above. They must join Tracker and accept your request.</p>';
+  return `<div class="fr"><div style="display:flex;gap:10px;align-items:center;min-width:0">${avHtml(f.pic,f.name,f.phone,42)}<div><b>${esc(f.name)}</b>${f.about?'<small>'+esc(f.about)+'</small>':''}<small>${f.loc?esc(pl||'Finding the place…')+(d!=null?' · '+fmt(d)+' away':'')+(f.loc.ts?' · '+ago(f.loc.ts):''):(f.sharing?'Waiting for location…':'Not sharing right now')}</small></div></div><div class="bt"><button class="p" data-a="go" data-p="${f.phone}" ${f.loc&&pos?'':'disabled'}>Directions</button><button data-a="see" data-p="${f.phone}" ${f.loc?'':'disabled'}>Map</button><button data-a="remove" data-p="${f.phone}">End connection</button></div></div>`}).join(''):'<p class="mu">No friends yet. Add a friend’s number above. They must join Tracker and accept your request.</p>';
  $('pend').innerHTML=out.length?'<h3>Waiting for reply</h3>'+out.map(f=>`<div class="fr"><div><b>${esc(f.name)}</b></div><button data-a="remove" data-p="${f.phone}">Cancel</button></div>`).join(''):'';
  const ids=new Set(acc.filter(f=>f.loc).map(f=>f.phone));
  for(const p in mk)if(!ids.has(p)){map.removeLayer(mk[p]);delete mk[p]}
@@ -276,7 +276,7 @@ function checkNear(acc){if(!pos)return;acc.forEach(f=>{if(!f.loc)return;const d=
  if(d<150&&!near[f.phone]){near[f.phone]=1;const m=f.name+' is near you (about '+Math.round(d)+' m away).';toast(m);try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}try{if('Notification' in window&&Notification.permission==='granted')new Notification('Tracker',{body:m})}catch(e){}}else if(d>500)near[f.phone]=0})}
 let heading=null,cOn=false;
 function bearing(a,b){const r=x=>x*Math.PI/180,y=Math.sin(r(b.lng-a.lng))*Math.cos(r(b.lat)),x=Math.cos(r(a.lat))*Math.sin(r(b.lat))-Math.sin(r(a.lat))*Math.cos(r(b.lat))*Math.cos(r(b.lng-a.lng));return(Math.atan2(y,x)*180/Math.PI+360)%360}
-function arrow(){if(headUp&&heading!=null)map._ml.rotateTo(heading,{duration:200});if(!routeFor||!pos)return;const t=tgt(routeFor);if(!t)return;$('arw').style.transform='rotate('+(bearing(pos,t.loc)-(heading||0))+'deg)';$('arwt').textContent=heading==null?'Arrow points to '+t.name+' (north is up)':'Turn until the arrow points straight up'}
+function arrow(){if(!routeFor||!pos)return;const t=tgt(routeFor);if(!t)return;$('arw').style.transform='rotate('+(bearing(pos,t.loc)-(heading||0))+'deg)';$('arwt').textContent=heading==null?'Arrow points to '+t.name+' (north is up)':'Turn until the arrow points straight up'}
 function startCompass(){if(cOn)return;cOn=true;const on=e=>{let h=e.webkitCompassHeading;if(h==null&&e.absolute&&e.alpha!=null)h=360-e.alpha;if(h!=null){heading=h;arrow()}},
  go=()=>{addEventListener('deviceorientationabsolute',on,true);addEventListener('deviceorientation',on,true)};
  if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission)DeviceOrientationEvent.requestPermission().then(r=>r==='granted'&&go()).catch(()=>{});else go()}
@@ -290,9 +290,7 @@ $('pr').onclick=()=>{newPic='';$('avb').innerHTML=avHtml('',S.me.name,S.me.phone
 $('ps').onclick=async()=>{send({t:'profile',name:$('pn').value,about:$('pa').value,pic:newPic===null?undefined:newPic});newPic=null;const ph=$('pm').value.trim();
  if(ph&&ph!==S.me.phone){let otp;if(SMSON){const r=await fetch('/api/otp',{method:'POST',body:JSON.stringify({phone:ph})});if(!r.ok){toast('Could not send an SMS code to that number.');return}otp=prompt('Enter the 6-digit code we sent to '+ph);if(!otp)return}send({t:'phone',phone:ph,otp})}tab('m');toast('Profile saved')};
 $('rtx').onclick=()=>clearRoute();
-let headUp=false;
-$('mrl').onclick=()=>map._ml.easeTo({bearing:map._ml.getBearing()-20,duration:250});$('mrr').onclick=()=>map._ml.easeTo({bearing:map._ml.getBearing()+20,duration:250});
-$('mh').onclick=()=>{headUp=!headUp;$('mh').textContent=headUp?'Heading up: on':'Heading up';$('mh').setAttribute('aria-pressed',headUp);if(headUp){startCompass();if(heading!=null)map._ml.rotateTo(heading,{duration:300});if(pos)map._ml.easeTo({center:[pos.lng,pos.lat],duration:400})}else map._ml.easeTo({bearing:0,duration:300})};
+
 function fullMap(on){$('app').classList.toggle('full',on);$('mx').textContent=on?'Exit full screen':'Full screen';setTimeout(()=>map&&map.invalidateSize(),60);setTimeout(()=>map&&map.invalidateSize(),350);fullInfo()}
 function fullInfo(){const sos=activeSos();$('fs').innerHTML=Object.keys(routes).map(k=>`<div><i style="background:${routes[k].color}"></i>${esc(routes[k].txt)}</div>`).join('')+sos.map(x=>`<div class="fsos">${esc(x.m)}</div>`).join('')}
 $('mx').onclick=()=>fullMap(!$('app').classList.contains('full'));addEventListener('keydown',e=>{if(e.key==='Escape'&&$('app').classList.contains('full'))fullMap(false)});
@@ -339,25 +337,33 @@ $('mf').onclick=()=>{const p=[];if(pos)p.push([pos.lat,pos.lng]);S.friends.forEa
 $('mm').onclick=()=>pos?map.setView([pos.lat,pos.lng],16):toast('Waiting for your location…');
 $('tm').addEventListener('click',e=>{const b=e.target.closest('[data-k],[data-g]');if(!b)return;
  if(b.dataset.k){const k=b.dataset.k;if(k==='sos'&&!confirm('Send an SOS with your location to all your accepted friends?'))return;send({t:'note',kind:k,lat:pos&&pos.lat,lng:pos&&pos.lng});if(k==='sos'){MYSOS=Date.now();try{localStorage.setItem('trk-mysos',MYSOS)}catch(x){}renderLog()}toast(k==='sos'?'SOS sent to your friends':k==='safe'?'“I’m safe” sent':'“On my way” sent');return}
- ({friends:()=>tab('f'),dir:()=>tab('d'),alerts:()=>tab('a'),profile:()=>tab('p'),add:()=>{tab('f');setTimeout(()=>$('fp').focus(),80)},meet:()=>{tab('d');setTimeout(()=>$('mset').scrollIntoView({block:'center'}),80)},full:()=>fullMap(true),share:()=>$('sh').click(),push:()=>{if($('pb').style.display!=='none')$('pbtn').click();else tab('p')}})[b.dataset.g]()});
+ ({friends:()=>tab('f'),dir:()=>tab('d'),alerts:()=>tab('a'),profile:()=>tab('p'),add:()=>{tab('f');segTo('f');setTimeout(()=>$('fp').focus(),80)},meet:()=>{tab('d');setTimeout(()=>$('mset').scrollIntoView({block:'center'}),80)},full:()=>fullMap(true),share:()=>$('sh').click(),push:()=>{if($('pb').style.display!=='none')$('pbtn').click();else tab('p')}})[b.dataset.g]()});
 let DIP=null;const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();DIP=e;if(!standalone)$('insb').style.display=''});addEventListener('appinstalled',()=>{DIP=null;$('insb').style.display='none';toast('Tracker installed')});
 $('insb').onclick=async()=>{if(!DIP)return;DIP.prompt();try{await DIP.userChoice}catch(e){}DIP=null;$('insb').style.display='none'};
 $('invb').onclick=()=>{const d={title:'Tracker',text:'Join me on Tracker. You only share your location with people you approve. Open the link, then tap Install:',url:location.origin};if(navigator.share)navigator.share(d).catch(()=>{});else{try{navigator.clipboard.writeText(d.text+' '+d.url).then(()=>toast('Invite link copied'),()=>toast(d.url))}catch(e){toast(d.url)}}};
 $('inst').textContent=standalone?'You are using the installed app.':/iphone|ipad|ipod/i.test(navigator.userAgent)?'On iPhone: open the link in Safari, tap Share, then Add to Home Screen.':'On Android: open the link in Chrome, then tap Install app, or use the menu and choose Add to Home screen.';
+(function(){const q=new URLSearchParams(location.search),i=q.get('i'),g=q.get('g');if(i||g){try{localStorage.setItem('trk-pend',JSON.stringify({i,g}))}catch(e){}history.replaceState(null,'',location.pathname)}})();
+let PEND=null;try{PEND=JSON.parse(localStorage.getItem('trk-pend'))}catch(e){}
+if(PEND&&!tok)fetch(PEND.i?'/api/inv?c='+encodeURIComponent(PEND.i):'/api/ginv?c='+encodeURIComponent(PEND.g)).then(r=>r.json()).then(d=>{if(!d.name){PEND=null;try{localStorage.removeItem('trk-pend')}catch(e){}return}const el=$('jinv');el.style.display='';el.textContent=PEND.i?d.name+' invited you to connect on Tracker. Create your profile to join.':d.owner+' invited you to the group “'+d.name+'”. Create your profile to join.'}).catch(()=>{});
+function applyPend(){if(!PEND)return;const p0=PEND;PEND=null;try{localStorage.removeItem('trk-pend')}catch(e){}if(p0.i)send({t:'invite',code:p0.i});if(p0.g){send({t:'gcode',code:p0.g});toast('Group invite received. Open People, then Groups, to join.')}}
+const shareLink=(url,text)=>{const d={title:'Tracker',text,url};if(navigator.share)navigator.share(d).catch(()=>{});else{try{navigator.clipboard.writeText(text+' '+url).then(()=>toast('Link copied'),()=>toast(url))}catch(e){toast(url)}}};
+const hasGroup=()=>(S.groups||[]).some(g=>g.status==='joined');
+function segTo(s){$('sf').style.display=s==='f'?'':'none';$('sgv').style.display=s==='g'?'':'none';[...$('sg').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===s))}
+$('sg').onclick=e=>{const b=e.target.closest('[data-s]');if(b)segTo(b.dataset.s)};
+$('invs').onclick=()=>{if(S.me&&S.me.inv)shareLink(location.origin+'/?i='+S.me.inv,'Connect with me on Tracker. Open this link:')};
+$('invn').onclick=()=>{if(confirm('Create a new invite link? Your old link will stop working.'))send({t:'invnew'})};
 let MYSOS=0;try{MYSOS=+localStorage.getItem('trk-mysos')||0}catch(e){}
 const activeSos=()=>LOG.filter(x=>x.k==='sos'&&Date.now()-x.ts<1800000&&!DM[x.ts]&&!LOG.some(y=>y.k==='sosx'&&y.p===x.p&&y.ts>x.ts));
 const mySos=()=>MYSOS&&Date.now()-MYSOS<1800000?'<div class="sosb mine"><b>Your SOS is active</b><div style="font-size:.82rem">Your friends can see it. Tap cancel if you are okay.</div><div class="bt"><button class="p" data-a="sosx">Cancel SOS</button></div></div>':'';
 const gInv=()=>{const a=(S.groups||[]).filter(g=>g.status==='invited');return a.length?'<h3>Group invites</h3>'+a.map(g=>`<div class="fr"><div><b>${esc(g.name)}</b><small>${esc(g.ownerName)} invited you. If you join, group members can see your location while you share.</small></div><div class="bt"><button class="p" data-a="gjoin" data-id="${g.id}">Join</button><button data-a="gleave" data-id="${g.id}">Decline</button></div></div>`).join(''):''};
-function groupsUI(){const gs=(S.groups||[]).filter(g=>g.status==='joined');
- $('gl').innerHTML=gs.length?gs.map(g=>{const mine=g.owner===S.me.phone,ms=g.members.filter(m=>m.status==='joined'),live=ms.filter(m=>m.loc||(m.phone===S.me.phone&&pos)).length,showing=Object.keys(routes).some(k=>k.startsWith('g:'+g.id+':')),id=g.id;
-  return `<div class="gc"><div class="gh"><b>${esc(g.name)}</b><small>${ms.length} member${ms.length===1?'':'s'} · ${live} sharing now</small></div>
-<div class="gav">${ms.map(m=>`<span class="gm">${avHtml(m.pic,m.name,m.phone,30)}<small>${esc(m.phone===S.me.phone?'You':m.name.split(' ')[0])}</small></span>`).join('')}</div>
-<p class="fine" style="margin:8px 0">${g.meet?'Meet-up: <b>'+esc(g.meet.label)+'</b>':'No meet-up point yet.'}</p>
-<div class="bt" style="justify-content:flex-start">${g.meet?(showing?`<button class="p" data-a="ghideall" data-id="${id}">Hide all directions</button>`:`<button class="p" data-a="gshow" data-id="${id}">Show all directions</button>`):''}
-${mine?`<button data-a="gdest" data-id="${id}">Use my “To” place</button><button data-a="gpick" data-id="${id}">Pick on map</button>${g.meet?`<button data-a="gclr" data-id="${id}">Cancel meet-up</button>`:''}<button data-a="gadd" data-id="${id}">Add members</button>`:''}
-<button data-a="ghide" data-id="${id}" data-on="${g.hid?0:1}">${g.hid?'Unhide me':'Hide me'}</button>
-${mine?`<button class="dng" data-a="gdel" data-id="${id}">Delete group</button>`:`<button data-a="gleave" data-id="${id}">Leave group</button>`}</div></div>`}).join(''):'<p class="mu fine">No groups yet. Create one, invite your friends once, and everyone can see all directions to one meet-up point.</p>'}
+function groupsUI(){const gs=(S.groups||[]).filter(g=>g.status==='joined'),ni=(S.groups||[]).filter(g=>g.status==='invited').length;$('gb').textContent=ni||'';$('gb').style.display=ni?'':'none';
+ $('gl').innerHTML=gs.length?gs.map(g=>{const mine=g.owner===S.me.phone,ms=g.members.filter(m=>m.status==='joined'),on=m=>m.loc||(m.phone===S.me.phone&&pos),live=ms.filter(on).length,showing=Object.keys(routes).some(k=>k.startsWith('g:'+g.id+':')),id=g.id;
+  return `<div class="gc"><div class="gh"><b>${esc(g.name)}</b><small>${ms.length} member${ms.length===1?'':'s'} · ${live} on the map</small></div>
+<div class="gav">${ms.map(m=>`<span class="gm${on(m)?' on':''}">${avHtml(m.pic,m.name,m.phone,34)}<small>${esc(m.phone===S.me.phone?'You':m.name.split(' ')[0])}</small></span>`).join('')}</div>
+<div class="gmt"><span>Meet-up</span><b>${g.meet?esc(g.meet.label):'Not set yet'}</b></div>
+${g.meet?(showing?`<button class="p wide" data-a="ghideall" data-id="${id}">Hide all directions</button>`:`<button class="p wide" data-a="gshow" data-id="${id}">Show all directions</button>`):`<p class="fine" style="margin:6px 0 0">${mine?'Set a meet-up point under Manage group to see everyone’s directions.':'The group owner has not set a meet-up point yet.'}</p>`}
+${mine?`<details class="more"><summary>Manage group</summary><div class="bt" style="justify-content:flex-start;margin-top:8px"><button data-a="gdest" data-id="${id}">Meet-up: use my “To” place</button><button data-a="gpick" data-id="${id}">Meet-up: pick on map</button>${g.meet?`<button data-a="gclr" data-id="${id}">Cancel meet-up</button>`:''}<button data-a="gshare" data-id="${id}" data-code="${g.code||''}">Share group link</button><button data-a="gnew" data-id="${id}">New link</button><button data-a="gadd" data-id="${id}">Add friends</button><button class="dng" data-a="gdel" data-id="${id}">Delete group</button></div></details>`:`<div class="bt" style="justify-content:flex-start;margin-top:10px"><button data-a="gleave" data-id="${id}">Leave group</button></div>`}</div>`}).join(''):'<p class="mu fine">No groups yet. Create one, then share its link. Everyone who joins can see everyone’s directions to one meet-up point, even if they are not friends.</p>'}
 async function showGroup(id){const g=(S.groups||[]).find(x=>x.id===id);if(!g||!g.meet)return;const ms=g.members.filter(m=>m.status==='joined'&&(m.phone===S.me.phone?pos:m.loc));if(!ms.length){toast('No one in this group is sharing a location yet.');return}
  toast('Showing '+ms.length+' route'+(ms.length>1?'s':'')+'…');for(const m of ms){await route('g:'+id+':'+m.phone,false);await wait(350)}
  const ls=Object.keys(routes).filter(k=>k.startsWith('g:'+id+':')&&routes[k].layer).map(k=>routes[k].layer);if(ls.length)map.fitBounds(L.featureGroup(ls).getBounds(),{padding:[40,40]});groupsUI()}
@@ -367,7 +373,7 @@ function openGM(id){GMID=id;const acc=S.friends.filter(f=>f.status==='accepted')
  $('gmt').textContent=id?'Add members':'Create a group';$('gmn').style.display=id?'none':'';$('gmok').textContent=id?'Invite':'Create and invite';
  $('gfl').innerHTML=o.length?o.map(f=>`<label class="gf"><input type="checkbox" value="${f.phone}">${avHtml(f.pic,f.name,f.phone,28)}<span>${esc(f.name)}</span></label>`).join(''):'<p class="mu fine">No friends to add yet. Add and connect with friends first.</p>';$('gm').hidden=false}
 $('gnew').onclick=()=>openGM(null);$('gmx').onclick=()=>{$('gm').hidden=true};
-$('gmok').onclick=()=>{const m=[...$('gfl').querySelectorAll('input:checked')].map(x=>x.value);if(!GMID){const n=$('gname').value.trim();if(!n){toast('Give the group a name');return}send({t:'gcreate',name:n,members:m});$('gname').value=''}else{if(!m.length){toast('Pick at least one friend');return}send({t:'gadd',id:GMID,members:m})}$('gm').hidden=true;toast(m.length?'Invites sent':'Group created')};
+$('gmok').onclick=()=>{const m=[...$('gfl').querySelectorAll('input:checked')].map(x=>x.value);if(!GMID){const n=$('gname').value.trim();if(!n){toast('Give the group a name');return}send({t:'gcreate',name:n,members:m});$('gname').value=''}else{if(!m.length){toast('Pick at least one friend');return}send({t:'gadd',id:GMID,members:m})}$('gm').hidden=true;toast(m.length?'Invites sent':'Group created');segTo('g')};
 const greet=()=>{const h=new Date().getHours();return h<12?'Magandang umaga':h<18?'Magandang hapon':'Magandang gabi'};
 const ago2=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'};
 function dash(){if(!S.me||!$('gr'))return;const acc=S.friends.filter(f=>f.status==='accepted'),live=acc.filter(f=>f.loc).length,nr=Object.keys(routes).length,day=LOG.filter(x=>Date.now()-x.ts<864e5).length,mt=meetList()[0];
@@ -378,11 +384,11 @@ function dash(){if(!S.me||!$('gr'))return;const acc=S.friends.filter(f=>f.status
  $('rg').innerHTML=`<svg viewBox="0 0 44 44" width="56" height="56"><circle cx="22" cy="22" r="18" fill="none" stroke="var(--ln)" stroke-width="5"/><circle cx="22" cy="22" r="18" fill="none" stroke="var(--pin)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(113*done/ck.length).toFixed(1)} 113" transform="rotate(-90 22 22)"/></svg><b>${done}/${ck.length}</b>`;
  const st=(g,n,l,s)=>`<button class="st" data-g="${g}"><b>${n}</b><span>${l}</span><small>${s}</small></button>`;
  $('stats').innerHTML=st('friends',live+'/'+acc.length,'Friends sharing',live?'on the map now':'none on the map')+st('dir',nr,'Active routes',nr?'tap to manage':'none yet')+st('alerts',day,'Alerts today','last 24 hours')+st('meet',mt?'1':'0','Meet-up',mt?esc(mt.m.label||'Meet-up point'):'tap to set one');
- const kc={sos:'#C4262E',safe:'#0E9F6E',omw:'#2B6BFF',sosx:'#0E9F6E',meetx:'#E8552F',gmeet:'#2B6BFF',gmeetx:'#E8552F',ginv:'#7B3FD1'};
+ const kc={sos:'#C4262E',safe:'#0E9F6E',omw:'#2B6BFF',sosx:'#0E9F6E',meetx:'#E8552F',gmeet:'#2B6BFF',gmeetx:'#E8552F',ginv:'#7B3FD1',fnew:'#0E9F6E'};
  $('rec').innerHTML=LOG.length?LOG.slice(0,4).map(x=>`<div class="ra"><i style="background:${kc[x.k]||'#999'}"></i><div><b>${esc(x.m)}</b><small>${ago2(x.ts)}</small></div></div>`).join(''):'<p class="mu fine">Nothing yet. SOS, “I’m safe” and “On my way” messages from friends will show up here.</p>';
  $('chkw').innerHTML=done<ck.length?'<h3>Get set up</h3>'+ck.map(x=>`<button class="ck${x.ok?' ok':''}" ${x.ok?'disabled':`data-g="${x.g}"`}><i>${x.ok?'✓':''}</i><span>${x.t}</span></button>`).join(''):''}
 const NK={sos:'sent an SOS and needs help',safe:'is safe',omw:'is on the way',sosx:'cancelled the SOS. They are okay'};
-function noteMsg(d){return d.kind==='meetx'?d.from+' cancelled the meet-up point “'+d.label+'”':d.kind==='gmeet'?d.from+' set a meet-up point “'+d.label+'” for '+d.g:d.kind==='gmeetx'?d.from+' cancelled the meet-up point for '+d.g:d.kind==='ginv'?d.from+' invited you to the group “'+d.g+'”':d.from+' '+NK[d.kind]}
+function noteMsg(d){return d.kind==='meetx'?d.from+' cancelled the meet-up point “'+d.label+'”':d.kind==='gmeet'?d.from+' set a meet-up point “'+d.label+'” for '+d.g:d.kind==='gmeetx'?d.from+' cancelled the meet-up point for '+d.g:d.kind==='ginv'?d.from+' invited you to the group “'+d.g+'”':d.kind==='fnew'?d.from+' joined using your invite link and is now your friend':d.from+' '+NK[d.kind]}
 function gotNote(d){const m=noteMsg(d);LOG.unshift({m,k:d.kind,ts:d.ts,p:d.phone,loc:d.loc});LOG.length=Math.min(LOG.length,30);try{localStorage.setItem('trk-log',JSON.stringify(LOG))}catch(e){}
  toast(m);try{navigator.vibrate&&navigator.vibrate(d.kind==='sos'?[400,150,400,150,400]:[200])}catch(e){}try{if(!PUSHON&&'Notification' in window&&Notification.permission==='granted')new Notification('Tracker',{body:m})}catch(e){}if(curTab!=='a'){UN++;badge()}renderLog()}
 function renderLog(){const ln=x=>x.loc?`<button data-a="loc" data-lat="${x.loc.lat}" data-lng="${x.loc.lng}">Show on map</button>`:'';
@@ -396,7 +402,9 @@ $('side').addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(
  else if(a==='mgo'){startCompass();route(p[0]==='G'?'gm:'+p.slice(1):'m:'+p)}else if(a==='rclr')clearRoute(p);else if(a==='dpick')pickDest(+e.target.dataset.i);else if(a==='dshare'){if(DEST){send({t:'meet',on:true,lat:DEST.loc.lat,lng:DEST.loc.lng,label:DEST.name});toast('Shared with your friends as a meet-up point')}}else if(a==='mclr')send({t:'meet',on:false});
  else if(a==='msee'){const o=meetList().find(x=>x.k===p);if(o)map.setView([o.m.lat,o.m.lng],16)}
  else if(a==='sosx'){send({t:'note',kind:'sosx'});MYSOS=0;try{localStorage.removeItem('trk-mysos')}catch(x){}renderLog();toast('SOS cancelled. Your friends were told you are okay.')}
- else if(a==='gjoin')send({t:'gjoin',id:e.target.dataset.id});
+ else if(a==='gjoin'){if(confirm('Join this group? Group members will be able to see your location while Tracker is open. You can leave at any time.'))send({t:'gjoin',id:e.target.dataset.id})}
+ else if(a==='gshare')shareLink(location.origin+'/?g='+e.target.dataset.code,'Join my group on Tracker. Open this link:');
+ else if(a==='gnew'){if(confirm('Create a new group link? The old link will stop working.'))send({t:'gnew',id:e.target.dataset.id})}
  else if(a==='gleave'){if(confirm('Leave this group?')){clearGroup(e.target.dataset.id);send({t:'gleave',id:e.target.dataset.id})}}
  else if(a==='gdel'){if(confirm('Delete this group for everyone?')){clearGroup(e.target.dataset.id);send({t:'gdel',id:e.target.dataset.id})}}
  else if(a==='gshow')showGroup(e.target.dataset.id);else if(a==='ghideall')clearGroup(e.target.dataset.id);

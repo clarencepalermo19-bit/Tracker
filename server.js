@@ -15,18 +15,23 @@ async function sendOtp(p){const code=String(crypto.randomInt(100000,1000000));OT
  if(process.env.SMS_DEBUG){console.log('OTP for',p,code);return true}
  try{const r=await fetch('https://api.semaphore.co/api/v4/messages',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({apikey:process.env.SMS_API_KEY,number:p,message:'Tracker code: '+code+'. It expires in 5 minutes. Never share it with anyone.'})});return r.ok}catch(e){return false}}
 let GR={},gt=null;
+const rc=()=>crypto.randomBytes(5).toString('hex');
+const inGroup=p=>Object.values(GR).some(g=>g.members[p]==='joined');
+const byInv=c=>{c=String(c||'');if(c.length<6)return null;for(const p in U)if(U[p].inv===c)return p;return null};
+const gByCode=c=>{c=String(c||'');if(c.length<6)return null;return Object.values(GR).find(g=>g.code===c)||null};
+const clearIfIdle=p=>{const u=U[p];if(u&&!u.sharing&&!inGroup(p))u.loc=null};
 const flushG=()=>pool.query('insert into kv(id,data) values(3,$1) on conflict (id) do update set data=excluded.data',[JSON.stringify(GR)]);
 const saveG=()=>{if(!pool)return fs.writeFile(path.join(__dirname,'groups.json'),JSON.stringify(GR),()=>{});clearTimeout(gt);gt=setTimeout(()=>flushG().catch(e=>console.error('save groups failed',e.message)),1500)};
 function groupsFor(p){const out=[];for(const id in GR){const g=GR[id],st=g.members[p];if(!st)continue;const joined=st==='joined',ms=[];
-  if(joined)for(const q in g.members){const u=U[q];if(!u)continue;const s2=g.members[q],e={phone:q,name:u.name,pic:u.pic||'',status:s2};if(s2==='joined'){const hid=u.gHide&&u.gHide[id];e.sharing=!!u.sharing&&!hid;if(e.sharing&&u.loc)e.loc=u.loc}ms.push(e)}
-  out.push({id,name:g.name,owner:g.owner,ownerName:(U[g.owner]||{}).name||'',status:st,members:ms,meet:joined&&g.meet&&Date.now()-g.meet.ts<86400000?g.meet:null,hid:!!(U[p]&&U[p].gHide&&U[p].gHide[id]),count:Object.values(g.members).filter(x=>x==='joined').length})}return out}
+  if(joined)for(const q in g.members){const u=U[q];if(!u)continue;const s2=g.members[q],e={phone:q,name:u.name,pic:u.pic||'',status:s2};if(s2==='joined'&&u.loc&&Date.now()-u.loc.ts<900000){e.loc=u.loc;e.sharing=true}ms.push(e)}
+  out.push({id,name:g.name,owner:g.owner,ownerName:(U[g.owner]||{}).name||'',status:st,members:ms,meet:joined&&g.meet&&Date.now()-g.meet.ts<86400000?g.meet:null,code:joined&&g.owner===p?(g.code=g.code||rc()):undefined,count:Object.values(g.members).filter(x=>x==='joined').length})}return out}
 function pushG(g){for(const q in g.members)push(q)}
-function leaveGroup(g,p){delete g.members[p];if(U[p]&&U[p].gHide)delete U[p].gHide[g.id];if(g.owner===p){const nx=Object.keys(g.members).find(q=>g.members[q]==='joined');if(nx)g.owner=nx;else delete GR[g.id]}saveG();push(p);for(const q in g.members)push(q)}
+function leaveGroup(g,p){delete g.members[p];if(g.owner===p){const nx=Object.keys(g.members).find(q=>g.members[q]==='joined');if(nx)g.owner=nx;else delete GR[g.id]}clearIfIdle(p);saveG();push(p);for(const q in g.members)push(q)}
 function gnote(g,me,p,kind,label){for(const q in g.members)if(q!==p&&g.members[q]==='joined'){(socks[q]||[]).forEach(w=>w.readyState===1&&w.send(JSON.stringify({t:'note',kind,from:me.name,phone:p,ts:Date.now(),g:g.name,label})));pushTo(q,{title:g.name,body:kind==='gmeet'?me.name+' set a meet-up point “'+label+'” for '+g.name:me.name+' cancelled the meet-up point for '+g.name,kind,tag:'gm-'+g.id})}}
 function ginv(g,me,p,list){list.forEach(q=>{(socks[q]||[]).forEach(w=>w.readyState===1&&w.send(JSON.stringify({t:'note',kind:'ginv',from:me.name,phone:p,ts:Date.now(),g:g.name})));pushTo(q,{title:'Group invite',body:me.name+' invited you to “'+g.name+'”',kind:'ginv',tag:'g-'+g.id})})}
 const mt=o=>o.meet&&Date.now()-o.meet.ts<43200000?o.meet:null;
 const norm=p=>{let d=String(p).replace(/\D/g,'');if(d.startsWith('63'))d='0'+d.slice(2);else if(d.length===10&&d[0]==='9')d='0'+d;return /^09\d{9}$/.test(d)?d:null};
-function view(p){const me=U[p],f=[];for(const q in me.links){const o=U[q];if(!o)continue;const e={phone:q,name:o.name,status:me.links[q]};if(e.status==='accepted'){e.meet=mt(o);e.about=o.about||'';e.pic=o.pic||'';const hid=o.hide&&o.hide[p];e.sharing=o.sharing&&!hid;e.hid=!!(me.hide&&me.hide[q]);if(e.sharing&&o.loc)e.loc=o.loc}f.push(e)}return{t:'state',groups:groupsFor(p),me:{phone:p,name:me.name,about:me.about||'',pic:me.pic||'',until:me.until||0,meet:mt(me),sharing:me.sharing},friends:f}}
+function view(p){const me=U[p],f=[];for(const q in me.links){const o=U[q];if(!o)continue;const e={phone:q,name:o.name,status:me.links[q]};if(e.status==='accepted'){e.meet=mt(o);e.about=o.about||'';e.pic=o.pic||'';const hid=o.hide&&o.hide[p];e.sharing=o.sharing&&!hid;e.hid=!!(me.hide&&me.hide[q]);if(e.sharing&&o.loc)e.loc=o.loc}f.push(e)}return{t:'state',groups:groupsFor(p),me:{phone:p,name:me.name,about:me.about||'',pic:me.pic||'',inv:(me.inv=me.inv||rc()),until:me.until||0,meet:mt(me),sharing:me.sharing},friends:f}}
 const push=p=>(socks[p]||[]).forEach(w=>w.readyState===1&&w.send(JSON.stringify(view(p))));
 const pushWith=p=>{push(p);for(const q in U[p].links)push(q);const co=new Set();for(const id in GR){const g=GR[id];if(g.members[p])for(const q in g.members)co.add(q)}co.forEach(q=>{if(q!==p&&!U[p].links[q])push(q)})};
 const NKS={sos:'sent an SOS and needs help',safe:'is safe',omw:'is on the way',sosx:'cancelled the SOS. They are okay'};let webpush=null,VAPID=null;
@@ -43,6 +48,7 @@ const srv=http.createServer((req,res)=>{
  res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','strict-origin-when-cross-origin');res.setHeader('Permissions-Policy','geolocation=(self)');
  if(req.url==='/healthz'){res.writeHead(200);return res.end('ok')}
  if(req.url==='/api/push-key'){res.writeHead(200,{'Content-Type':'application/json'});return res.end(JSON.stringify({key:VAPID?VAPID.pub:null}))}
+ if(req.url.startsWith('/api/inv?')||req.url.startsWith('/api/ginv?')){const u2=new URL(req.url,'http://x'),c=u2.searchParams.get('c');res.writeHead(200,{'Content-Type':'application/json'});if(req.url.startsWith('/api/inv?')){const o=byInv(c);return res.end(JSON.stringify(o?{name:U[o].name}:{}))}const g=gByCode(c);return res.end(JSON.stringify(g?{name:g.name,owner:(U[g.owner]||{}).name||''}:{}))}
  if(req.url==='/api/config'){res.writeHead(200,{'Content-Type':'application/json'});return res.end(JSON.stringify({sms:SMS,sat:process.env.ARCGIS_API_KEY||null}))}
  if(req.method==='POST'&&req.url==='/api/otp'){return readBody(req,async d=>{res.setHeader('Content-Type','application/json');const p=d&&norm(d.phone||'');
   if(!SMS||!p||limited(ip,'o',6)||limited(p,'op',3)){res.writeHead(429);return res.end(JSON.stringify({error:'Could not send a code. Check the number or try again later.'}))}
@@ -74,7 +80,7 @@ wss.on('connection',(ws,req)=>{let p=T[H(new URL(req.url,'http://x').searchParam
   if(d.t==='request'&&q&&q!==p){const o=U[q];if(!o)return ws.send(JSON.stringify({t:'err',msg:'No one with that number has joined Tracker yet. Ask them to join first.'}));
    if((o.blocked&&o.blocked[p])||(me.blocked&&me.blocked[q]))return ws.send(JSON.stringify({t:'err',msg:'You can’t send a request to this number.'}));
    if(me.links[q]==='accepted'||me.links[q]==='outgoing')return;
-   if(me.links[q]==='incoming')me.links[q]=o.links[p]='accepted';else{me.links[q]='outgoing';o.links[p]='incoming'}}
+   if(me.links[q]==='incoming')me.links[q]=o.links[p]='accepted';else{me.links[q]='outgoing';o.links[p]='incoming';pushTo(q,{title:'Friend request',body:me.name+' wants to connect on Tracker',kind:'freq',tag:'fr-'+p})}}
   else if(d.t==='accept'&&me.links[q]==='incoming')me.links[q]=U[q].links[p]='accepted';
   else if((d.t==='decline'||d.t==='remove')&&me.links[q]){delete me.links[q];if(U[q])delete U[q].links[p]}
   else if(d.t==='profile'){me.name=String(d.name||'').trim().slice(0,30)||me.name;me.about=String(d.about||'').slice(0,120);if(typeof d.pic==='string'&&(d.pic===''||(d.pic.length<40000&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(d.pic))))me.pic=d.pic}
@@ -90,17 +96,22 @@ wss.on('connection',(ws,req)=>{let p=T[H(new URL(req.url,'http://x').searchParam
    set&&set.forEach(w=>{w.send(JSON.stringify({t:'deleted'}));w.close(4003)});ks.forEach(push);return}
   else if(d.t==='meet'){if(d.on){if(!(Math.abs(d.lat)<=90&&Math.abs(d.lng)<=180))return;me.meet={lat:+d.lat,lng:+d.lng,label:String(d.label||'Meet-up point').slice(0,40),ts:Date.now()}}else{const m0=me.meet;delete me.meet;if(m0)for(const x in me.links)if(me.links[x]==='accepted'){(socks[x]||[]).forEach(w=>w.readyState===1&&w.send(JSON.stringify({t:'note',kind:'meetx',from:me.name,phone:p,ts:Date.now(),label:m0.label})));pushTo(x,{title:'Meet-up cancelled',body:me.name+' cancelled the meet-up point '+m0.label,kind:'meetx',tag:'meet-'+p})}}}
   else if(d.t==='sub'&&d.sub&&typeof d.sub.endpoint==='string'&&d.sub.endpoint.startsWith('https://')&&d.sub.keys){me.subs=(me.subs||[]).filter(s=>s.endpoint!==d.sub.endpoint);me.subs.push({endpoint:d.sub.endpoint,keys:{p256dh:String(d.sub.keys.p256dh),auth:String(d.sub.keys.auth)}});if(me.subs.length>5)me.subs.shift()}
+  else if(d.t==='invite'){const o2=byInv(d.code);if(!o2||o2===p)return er('That invite link is not valid anymore.');const o=U[o2];if((o.blocked&&o.blocked[p])||(me.blocked&&me.blocked[o2]))return er('You can’t connect with this person.');
+   if(me.links[o2]!=='accepted'){me.links[o2]=o.links[p]='accepted';(socks[o2]||[]).forEach(w=>w.readyState===1&&w.send(JSON.stringify({t:'note',kind:'fnew',from:me.name,phone:p,ts:Date.now()})));pushTo(o2,{title:'New friend',body:me.name+' joined using your invite link',kind:'fnew',tag:'fn-'+p});save();push(o2)}}
+  else if(d.t==='invnew'){me.inv=rc()}
+  else if(d.t==='gcode'){const g=gByCode(d.code);if(!g)return er('That group link is not valid anymore.');if(g.members[p])return pushG(g);if(Object.keys(g.members).length>=30)return er('This group is full.');g.members[p]='invited';saveG();pushG(g);return}
   else if(d.t==='gcreate'){const nm=String(d.name||'').trim().slice(0,30);if(!nm)return er('Give the group a name.');if(Object.values(GR).filter(g=>g.owner===p).length>=10)return er('You can own up to 10 groups.');
-   const g={id:crypto.randomBytes(4).toString('hex'),name:nm,owner:p,members:{[p]:'joined'},meet:null},inv=[];(Array.isArray(d.members)?d.members:[]).slice(0,30).forEach(x=>{const q2=norm(x);if(q2&&q2!==p&&me.links[q2]==='accepted'&&!g.members[q2]){g.members[q2]='invited';inv.push(q2)}});
+   const g={id:crypto.randomBytes(4).toString('hex'),code:rc(),name:nm,owner:p,members:{[p]:'joined'},meet:null},inv=[];(Array.isArray(d.members)?d.members:[]).slice(0,30).forEach(x=>{const q2=norm(x);if(q2&&q2!==p&&me.links[q2]==='accepted'&&!g.members[q2]){g.members[q2]='invited';inv.push(q2)}});
    GR[g.id]=g;saveG();ginv(g,me,p,inv);pushG(g);return}
   else if(d.t==='gadd'){const g=GR[d.id];if(!g||g.owner!==p)return;const add=[];(Array.isArray(d.members)?d.members:[]).slice(0,30).forEach(x=>{const q2=norm(x);if(q2&&!g.members[q2]&&me.links[q2]==='accepted'&&Object.keys(g.members).length<30){g.members[q2]='invited';add.push(q2)}});ginv(g,me,p,add);saveG();pushG(g);return}
   else if(d.t==='gjoin'){const g=GR[d.id];if(!g||g.members[p]!=='invited')return;g.members[p]='joined';saveG();pushG(g);return}
+  else if(d.t==='gnew'){const g=GR[d.id];if(!g||g.owner!==p)return;g.code=rc();saveG();pushG(g);return}
   else if(d.t==='gleave'){const g=GR[d.id];if(!g||!g.members[p])return;leaveGroup(g,p);return}
   else if(d.t==='gdel'){const g=GR[d.id];if(!g||g.owner!==p)return;delete GR[d.id];saveG();for(const q in g.members)push(q);return}
   else if(d.t==='gmeet'){const g=GR[d.id];if(!g||g.owner!==p)return;if(d.on){if(!(Math.abs(d.lat)<=90&&Math.abs(d.lng)<=180))return;g.meet={lat:+d.lat,lng:+d.lng,label:String(d.label||'Meet-up point').slice(0,40),ts:Date.now()};gnote(g,me,p,'gmeet',g.meet.label)}else if(g.meet){gnote(g,me,p,'gmeetx',g.meet.label);g.meet=null}saveG();pushG(g);return}
   else if(d.t==='ghide'){const g=GR[d.id];if(!g||!g.members[p])return;me.gHide=me.gHide||{};if(d.on)me.gHide[d.id]=1;else delete me.gHide[d.id];save();pushG(g);return}
-  else if(d.t==='share'){me.sharing=!!d.on;me.until=(d.on&&+d.mins>0)?Date.now()+Math.min(+d.mins,1440)*60000:0;if(!me.sharing)me.loc=null}
-  else if(d.t==='loc'&&me.sharing&&Math.abs(d.lat)<=90&&Math.abs(d.lng)<=180)me.loc={lat:+d.lat,lng:+d.lng,ts:Date.now()};
+  else if(d.t==='share'){me.sharing=!!d.on;me.until=(d.on&&+d.mins>0)?Date.now()+Math.min(+d.mins,1440)*60000:0;if(!me.sharing)clearIfIdle(p)}
+  else if(d.t==='loc'&&(me.sharing||inGroup(p))&&Math.abs(d.lat)<=90&&Math.abs(d.lng)<=180)me.loc={lat:+d.lat,lng:+d.lng,ts:Date.now()};
   else return;
   if(d.t!=='loc')save();pushWith(p)})});
 setInterval(()=>{let ch=false;for(const p in U){const u=U[p];if(u.sharing&&u.until&&Date.now()>u.until){u.sharing=false;u.loc=null;u.until=0;ch=true;pushWith(p)}}if(ch)save()},20000);
