@@ -1,4 +1,4 @@
-const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');
+const zlib=require('zlib'),http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');
 const {WebSocketServer}=require('ws');
 const DB=path.join(__dirname,'data.json'),PUB=path.join(__dirname,'public');
 let U={};const T={},socks={};
@@ -36,7 +36,7 @@ async function loadVapid(){let v=process.env.VAPID_PUBLIC&&process.env.VAPID_PRI
  if(!v&&!pool){try{v=JSON.parse(fs.readFileSync(path.join(__dirname,'vapid.json')))}catch(e){}}
  webpush=require('web-push');if(!v){const k=webpush.generateVAPIDKeys();v={pub:k.publicKey,priv:k.privateKey};if(pool)await pool.query('insert into kv(id,data) values(2,$1) on conflict (id) do nothing',[JSON.stringify(v)]);else fs.writeFileSync(path.join(__dirname,'vapid.json'),JSON.stringify(v))}
  webpush.setVapidDetails(process.env.VAPID_SUBJECT||'mailto:tracker@example.com',v.pub,v.priv);VAPID=v}
-const mime={'.png':'image/png','.html':'text/html','.js':'text/javascript','.json':'application/json','.svg':'image/svg+xml','.css':'text/css'};
+const GZ={};const mime={'.txt':'text/plain','.png':'image/png','.html':'text/html','.js':'text/javascript','.json':'application/json','.svg':'image/svg+xml','.css':'text/css'};
 const readBody=(req,cb)=>{let b='';req.on('data',c=>{b+=c;if(b.length>2000)req.destroy()});req.on('end',()=>{try{cb(JSON.parse(b))}catch(e){cb(null)}})};
 const srv=http.createServer((req,res)=>{
  const ip=String(req.headers['x-forwarded-for']||req.socket.remoteAddress).split(',')[0].trim();
@@ -64,7 +64,9 @@ const srv=http.createServer((req,res)=>{
  if(req.method==='GET'&&req.url.startsWith('/api/check')){const t=new URL(req.url,'http://x').searchParams.get('token');res.writeHead(T[H(t)]?200:401,{'Content-Type':'application/json'});return res.end('{}')}
  let f=req.url.split('?')[0];if(f==='/')f='/index.html';const fp=path.join(PUB,path.normalize(f));
  if(!fp.startsWith(PUB)){res.writeHead(403);return res.end()}
- fs.readFile(fp,(e,d)=>{if(e){res.writeHead(404);return res.end('Not found')}res.writeHead(200,{'Content-Type':mime[path.extname(fp)]||'application/octet-stream'});res.end(d)})});
+ fs.readFile(fp,(e,d)=>{if(e){res.writeHead(404);return res.end('Not found')}const ext=path.extname(fp),h={'Content-Type':mime[ext]||'application/octet-stream'};if(f.startsWith('/lib/'))h['Cache-Control']='public, max-age=604800';
+  if(/\bgzip\b/.test(req.headers['accept-encoding']||'')&&['.js','.css','.html','.json','.svg'].includes(ext)&&d.length>1024){const key=fp+d.length;const z=GZ[key]||(GZ[key]=zlib.gzipSync(d));h['Content-Encoding']='gzip';h.Vary='Accept-Encoding';res.writeHead(200,h);return res.end(z)}
+  res.writeHead(200,h);res.end(d)})});
 const wss=new WebSocketServer({server:srv});
 wss.on('connection',(ws,req)=>{let p=T[H(new URL(req.url,'http://x').searchParams.get('token'))];if(!p)return ws.close(4001);
  (socks[p]=socks[p]||new Set()).add(ws);ws._dead=false;ws._n=0;ws.on('pong',()=>ws._dead=false);const er=m=>ws.send(JSON.stringify({t:'err',msg:m}));ws.on('close',()=>socks[p]&&socks[p].delete(ws));push(p);

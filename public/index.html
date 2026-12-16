@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Tracker</title>
 <link rel="manifest" href="manifest.json"><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="theme-color" content="#0B3C5D"><link rel="icon" href="icon.svg">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<link rel="stylesheet" href="/lib/maplibre-gl.css">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#F2F8FA;--pn:#fff;--ink:#0B3C5D;--mu:#4F6B7F;--ln:#D5E6EC;--pin:#FF9F1C;--pi:#3A2300;--live:#19C6B4;--li:#04302B;--bad:#C4262E;--sf:#E6F2F5}
@@ -117,6 +117,7 @@ details{background:var(--sf);border-radius:12px;padding:10px 12px;margin-bottom:
 .gfl{max-height:230px;overflow:auto;margin:10px 0}.gf{display:flex;align-items:center;gap:10px;padding:8px;border-radius:10px;font-weight:400;margin:0}.gf input{width:auto}.gf:hover{background:var(--sf)}
 .gc{background:var(--sf);border-radius:16px;padding:14px;margin-bottom:10px}.gh b{font-size:1rem}.gav{display:flex;gap:10px;overflow-x:auto;margin-top:10px}.gm{display:flex;flex-direction:column;align-items:center;gap:2px}.gm small{font-size:.65rem}
 #rt{max-height:38vh;overflow:auto}.sosb.mine{border-color:var(--a3);background:color-mix(in srgb,var(--a3) 14%,transparent)}
+.mrw{display:flex;gap:8px;justify-content:flex-end}.mrw button{width:44px;height:38px;padding:0;display:grid;place-items:center}.mrw svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#mh[aria-pressed=true]{background:var(--pin);color:var(--pi);border-color:var(--pin)}.maplibregl-ctrl-top-left{margin-top:4px}
 </style>
 </head><body>
 <div id="join"><div class="hp" aria-hidden="true"><i></i><i></i><svg viewBox="0 0 24 24" width="44" height="44"><path d="M12 2c-4 0-7 3-7 7 0 5.2 7 13 7 13s7-7.8 7-13c0-4-3-7-7-7zm0 9.5a2.5 2.5 0 110-5 2.5 2.5 0 010 5z" fill="var(--pin)"/></svg></div>
@@ -170,11 +171,12 @@ details{background:var(--sf);border-radius:12px;padding:10px 12px;margin-bottom:
 <button data-t="p" aria-pressed="false"><span id="navav" class="navav"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg></span><span>Profile</span></button>
 </nav></div>
 <div id="mapw"><div id="map"></div><div id="fs"></div>
-<div id="mc"><button id="mx">Full screen</button><button id="ms">Map: Street</button><button id="mf">Fit all</button><button id="mm">My location</button></div></div></div>
+<div id="mc"><button id="mx">Full screen</button><button id="mh" aria-pressed="false">Heading up</button><div class="mrw"><button id="mrl" aria-label="Rotate map left"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 109-9 9.75 9.75 0 00-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button><button id="mrr" aria-label="Rotate map right"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 11-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg></button></div><button id="ms">Map: Street</button><button id="mf">Fit all</button><button id="mm">My location</button></div></div></div>
 <div id="cd" hidden><div class="mb"><h2>Save your recovery code</h2><p>You need this code and your number to sign in on a new phone or after clearing your browser. It is shown only once.</p><div class="code" id="cdv"></div><div class="rowc"><button id="cdc">Copy code</button><button class="p" id="cdx">I saved it</button></div></div></div>
 <div id="gm" hidden><div class="mb"><h2 id="gmt">Create a group</h2><div id="gmn"><label for="gname">Group name</label><input id="gname" maxlength="30" placeholder="e.g. Barkada Iloilo"></div><p class="fine">Pick friends to invite. They must accept first. Joined members can see each other’s location while they are sharing, even if they are not friends with each other.</p><div id="gfl" class="gfl"></div><div class="rowc"><button id="gmx">Cancel</button><button class="p" id="gmok">Create and invite</button></div></div></div>
 <div id="toast" role="status"></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script src="/lib/maplibre-gl.js"></script>
+<script src="/lib/map-shim.js"></script>
 <script>
 const $=i=>document.getElementById(i);
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -186,12 +188,19 @@ const lp=()=>{try{return JSON.parse(localStorage.getItem('trk-prof'))}catch(e){r
 let restore=null,newPic=null,login=false,LOG=[],DM={};try{LOG=JSON.parse(localStorage.getItem('trk-log'))||[]}catch(e){}
 let ST={theme:'auto',mins:0,map:'street'};try{Object.assign(ST,JSON.parse(localStorage.getItem('trk-set')))}catch(e){}
 const saveST=()=>{try{localStorage.setItem('trk-set',JSON.stringify(ST))}catch(e){}};
-const TL={street:['https://tile.openstreetmap.org/{z}/{x}/{y}.png','© OpenStreetMap',19,'Street'],clean:[null,'© OpenStreetMap © CARTO',20,'Clean'],terrain:['https://tile.opentopomap.org/{z}/{x}/{y}.png','© OpenStreetMap © OpenTopoMap',17,'Terrain']};let tl=null;
-let tl2=null;
-function setTiles(){if(!map)return;if(tl)map.removeLayer(tl);if(tl2){map.removeLayer(tl2);tl2=null}const d=TL[ST.map]||TL.street,dk=document.documentElement.dataset.theme==='dark';
- tl=L.tileLayer(d[0]||'https://{s}.basemaps.cartocdn.com/'+(dk?'dark_all':'light_all')+'/{z}/{x}/{y}{r}.png',{maxZoom:d[2],maxNativeZoom:d[4],attribution:d[1],subdomains:'abc'}).addTo(map);
- if(TL.sat&&d===TL.sat)tl2=L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_only_labels/{z}/{x}/{y}{r}.png',{maxZoom:20,subdomains:'abc',zIndex:5,attribution:'© OpenStreetMap © CARTO'}).addTo(map);
- $('ms').textContent='Map: '+d[3]}
+const TL={street:['https://tile.openstreetmap.org/{z}/{x}/{y}.png','© OpenStreetMap',19,'Street'],clean:[null,'© OpenStreetMap © CARTO',20,'Clean'],terrain:['https://tile.opentopomap.org/{z}/{x}/{y}.png','© OpenStreetMap © OpenTopoMap',17,'Terrain']};
+function addRaster(m,id,tiles,att,maxz,before){if(!m.getSource(id))m.addSource(id,{type:'raster',tiles:tiles,tileSize:256,maxzoom:maxz,attribution:att});if(!m.getLayer(id))m.addLayer({id:id,type:'raster',source:id,layout:{visibility:'none'}},before)}
+const abc=(f,e)=>['a','b','c'].map(s=>f.replace('{s}',s));
+function setTiles(){if(!map)return;map.whenReady(()=>{const m=map._ml,dk=document.documentElement.dataset.theme==='dark';
+ addRaster(m,'street',['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],'© OpenStreetMap',19);
+ addRaster(m,'cleanL',abc('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png'),'© OpenStreetMap © CARTO',20);
+ addRaster(m,'cleanD',abc('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png'),'© OpenStreetMap © CARTO',20);
+ addRaster(m,'terrain',abc('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png'),'© OpenStreetMap © OpenTopoMap',17);
+ addRaster(m,'labels',abc('https://{s}.basemaps.cartocdn.com/dark_only_labels/{z}/{x}/{y}.png'),'© OpenStreetMap © CARTO',20);
+ if(TL.sat)addRaster(m,'sat',[TL.sat[0]],TL.sat[1],18,'labels');
+ const d=TL[ST.map]||TL.street,on=ST.map==='clean'?(dk?'cleanD':'cleanL'):(ST.map==='sat'&&TL.sat)?'sat':ST.map==='terrain'?'terrain':'street';
+ ['street','cleanL','cleanD','terrain','sat'].forEach(id=>m.getLayer(id)&&m.setLayoutProperty(id,'visibility',id===on?'visible':'none'));m.setLayoutProperty('labels','visibility',on==='sat'?'visible':'none');
+ $('ms').textContent='Map: '+(on==='street'&&ST.map==='sat'?'Street':d[3])})}
 const themeNow=()=>ST.theme==='auto'?(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'):ST.theme;
 function applyTheme(){document.documentElement.dataset.theme=themeNow();setTiles()}
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>ST.theme==='auto'&&applyTheme());document.documentElement.dataset.theme=themeNow();
@@ -200,7 +209,7 @@ const avHtml=(pic,name,ph,sz)=>'<span class="av" style="width:'+sz+'px;height:'+
 const meIcon=()=>{const p=S.me&&S.me.pic;return L.divIcon({className:'',iconSize:[44,44],iconAnchor:[22,22],html:'<div class="me">'+(p?'<img alt="" src="'+esc(p)+'">':'')+'</div>'})};
 const pinIcon=f=>L.divIcon({className:'',iconSize:[40,40],iconAnchor:[20,40],html:'<div class="pin" style="width:40px;height:40px;overflow:hidden;background:hsl('+hue(f.phone)+' 65% 42%)">'+(f.pic?'<img alt="" src="'+esc(f.pic)+'" style="width:100%;height:100%;object-fit:cover;transform:rotate(45deg) scale(1.3)">':'<b>'+esc(f.name[0].toUpperCase())+'</b>')+'</div>'});
 let SMSON=false,otpSent=false;const jl=()=>$('jb').textContent=login?'Sign in':SMSON?(otpSent?'Verify and join':'Send me a code'):'Join Tracker';
-fetch('/api/config').then(r=>r.json()).then(d=>{SMSON=!!d.sms;jl();if(d.sat){TL.sat=['https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?token='+encodeURIComponent(d.sat),'Tiles © Esri — Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community',19,'Satellite',18];if(map&&ST.map==='sat')setTiles()}}).catch(()=>{});
+fetch('/api/config').then(r=>r.json()).then(d=>{SMSON=!!d.sms;jl();if(d.sat){TL.sat=['https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?token='+encodeURIComponent(d.sat),'Tiles © Esri — Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community',19,'Satellite',18];if(map)setTiles()}}).catch(()=>{});
 $('jm').onclick=()=>{login=!login;$('rcw').style.display=login?'':'none';$('nmw').style.display=login?'none':'';jl();$('otw').style.display=!login&&otpSent?'':'none';$('jt').textContent=login?'Welcome back':'Create your profile';$('jm').textContent=login?'I’m new here. Create a profile':'Already have an account? Sign in with a recovery code';$('err').textContent=''};
 $('jb').onclick=async()=>{$('err').textContent='';try{if(!login&&SMSON&&!otpSent){if(!$('nm').value.trim()){$('err').textContent='Enter your name first.';return}const r0=await fetch('/api/otp',{method:'POST',body:JSON.stringify({phone:$('ph').value})}),d0=await r0.json();if(!r0.ok){$('err').textContent=d0.error;return}otpSent=true;$('otw').style.display='';jl();toast('We sent a code to '+$('ph').value);return}
  const r=await fetch(login?'/api/login':'/api/register',{method:'POST',body:JSON.stringify({name:$('nm').value,phone:$('ph').value,code:$('rc').value,otp:$('ot').value})}),d=await r.json();
@@ -218,7 +227,7 @@ function connect(){ws=new WebSocket((location.protocol==='https:'?'wss://':'ws:/
  ws.onmessage=e=>{const d=JSON.parse(e.data);if(d.t==='err')return toast(d.msg);if(d.t==='note')return gotNote(d);if(d.t!=='state')return;S=d;if(!pushed){pushed=true;setTimeout(pushInit,800)}if(restore){send({t:'profile',name:restore.name,about:restore.about||'',pic:restore.pic||''});restore=null}else sp({name:S.me.name,phone:S.me.phone,about:S.me.about,pic:S.me.pic});if(S.me.sharing&&!wasOn){lastSend=0;sendLoc()}wasOn=S.me.sharing;render()};
  ws.onclose=ev=>{$('cs').className='cs';if(ev.code===4003)return wipe();if(ev.code===4001)return recover();$('sht').textContent='Reconnecting…';const again=()=>setTimeout(connect,retry=Math.min(retry*2,10000));
   fetch('/api/check?token='+tok).then(r=>r.status===401?recover():again()).catch(again)}}
-function updateMe(){if(!meM){meM=L.marker([pos.lat,pos.lng],{icon:meIcon(),zIndexOffset:1000}).addTo(map);map.setView([pos.lat,pos.lng],15)}else meM.setLatLng([pos.lat,pos.lng])}
+function updateMe(){if(!meM){meM=L.marker([pos.lat,pos.lng],{icon:meIcon(),zIndexOffset:1000}).addTo(map);map.setView([pos.lat,pos.lng],15)}else meM.setLatLng([pos.lat,pos.lng]);if(headUp)map._ml.easeTo({center:[pos.lng,pos.lat],duration:400})}
 function nativeGeo(){const C=window.Capacitor;if(!C||!C.isNativePlatform||!C.isNativePlatform())return false;
  Promise.resolve().then(()=>C.registerPlugin('LocalNotifications').requestPermissions()).catch(()=>{});
  C.registerPlugin('BackgroundGeolocation').addWatcher({backgroundMessage:'Tracker is sharing your location with friends you approved.',backgroundTitle:'Tracker is on',requestPermissions:true,stale:false,distanceFilter:15},(l,er)=>{
@@ -267,7 +276,7 @@ function checkNear(acc){if(!pos)return;acc.forEach(f=>{if(!f.loc)return;const d=
  if(d<150&&!near[f.phone]){near[f.phone]=1;const m=f.name+' is near you (about '+Math.round(d)+' m away).';toast(m);try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}try{if('Notification' in window&&Notification.permission==='granted')new Notification('Tracker',{body:m})}catch(e){}}else if(d>500)near[f.phone]=0})}
 let heading=null,cOn=false;
 function bearing(a,b){const r=x=>x*Math.PI/180,y=Math.sin(r(b.lng-a.lng))*Math.cos(r(b.lat)),x=Math.cos(r(a.lat))*Math.sin(r(b.lat))-Math.sin(r(a.lat))*Math.cos(r(b.lat))*Math.cos(r(b.lng-a.lng));return(Math.atan2(y,x)*180/Math.PI+360)%360}
-function arrow(){if(!routeFor||!pos)return;const t=tgt(routeFor);if(!t)return;$('arw').style.transform='rotate('+(bearing(pos,t.loc)-(heading||0))+'deg)';$('arwt').textContent=heading==null?'Arrow points to '+t.name+' (north is up)':'Turn until the arrow points straight up'}
+function arrow(){if(headUp&&heading!=null)map._ml.rotateTo(heading,{duration:200});if(!routeFor||!pos)return;const t=tgt(routeFor);if(!t)return;$('arw').style.transform='rotate('+(bearing(pos,t.loc)-(heading||0))+'deg)';$('arwt').textContent=heading==null?'Arrow points to '+t.name+' (north is up)':'Turn until the arrow points straight up'}
 function startCompass(){if(cOn)return;cOn=true;const on=e=>{let h=e.webkitCompassHeading;if(h==null&&e.absolute&&e.alpha!=null)h=360-e.alpha;if(h!=null){heading=h;arrow()}},
  go=()=>{addEventListener('deviceorientationabsolute',on,true);addEventListener('deviceorientation',on,true)};
  if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission)DeviceOrientationEvent.requestPermission().then(r=>r==='granted'&&go()).catch(()=>{});else go()}
@@ -281,6 +290,9 @@ $('pr').onclick=()=>{newPic='';$('avb').innerHTML=avHtml('',S.me.name,S.me.phone
 $('ps').onclick=async()=>{send({t:'profile',name:$('pn').value,about:$('pa').value,pic:newPic===null?undefined:newPic});newPic=null;const ph=$('pm').value.trim();
  if(ph&&ph!==S.me.phone){let otp;if(SMSON){const r=await fetch('/api/otp',{method:'POST',body:JSON.stringify({phone:ph})});if(!r.ok){toast('Could not send an SMS code to that number.');return}otp=prompt('Enter the 6-digit code we sent to '+ph);if(!otp)return}send({t:'phone',phone:ph,otp})}tab('m');toast('Profile saved')};
 $('rtx').onclick=()=>clearRoute();
+let headUp=false;
+$('mrl').onclick=()=>map._ml.easeTo({bearing:map._ml.getBearing()-20,duration:250});$('mrr').onclick=()=>map._ml.easeTo({bearing:map._ml.getBearing()+20,duration:250});
+$('mh').onclick=()=>{headUp=!headUp;$('mh').textContent=headUp?'Heading up: on':'Heading up';$('mh').setAttribute('aria-pressed',headUp);if(headUp){startCompass();if(heading!=null)map._ml.rotateTo(heading,{duration:300});if(pos)map._ml.easeTo({center:[pos.lng,pos.lat],duration:400})}else map._ml.easeTo({bearing:0,duration:300})};
 function fullMap(on){$('app').classList.toggle('full',on);$('mx').textContent=on?'Exit full screen':'Full screen';setTimeout(()=>map&&map.invalidateSize(),60);setTimeout(()=>map&&map.invalidateSize(),350);fullInfo()}
 function fullInfo(){const sos=activeSos();$('fs').innerHTML=Object.keys(routes).map(k=>`<div><i style="background:${routes[k].color}"></i>${esc(routes[k].txt)}</div>`).join('')+sos.map(x=>`<div class="fsos">${esc(x.m)}</div>`).join('')}
 $('mx').onclick=()=>fullMap(!$('app').classList.contains('full'));addEventListener('keydown',e=>{if(e.key==='Escape'&&$('app').classList.contains('full'))fullMap(false)});
